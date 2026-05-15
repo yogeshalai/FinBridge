@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { extractInvoice } from "@/lib/ai/extract-invoice";
+import { extractInvoice, ExtractionError } from "@/lib/ai/extract-invoice";
 import type { DocumentType } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -87,8 +87,23 @@ export async function POST(req: Request) {
     );
   }
 
-  // Run Claude Vision
-  const extraction = await extractInvoice({ base64, mediaType });
+  // Run Claude Vision (wrapped — surface model/API failures to the client)
+  let extraction;
+  try {
+    extraction = await extractInvoice({ base64, mediaType });
+  } catch (err: any) {
+    console.error("[/api/extract] extractInvoice failed:", err);
+    if (err instanceof ExtractionError) {
+      return NextResponse.json(
+        { error: err.message, detail: err.detail },
+        { status: err.status >= 400 && err.status < 600 ? err.status : 500 },
+      );
+    }
+    return NextResponse.json(
+      { error: err?.message ?? "Claude extraction failed" },
+      { status: 500 },
+    );
+  }
 
   // Persist a transaction in ai_processed state
   const insertPayload = {

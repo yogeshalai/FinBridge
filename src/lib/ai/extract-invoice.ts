@@ -43,9 +43,36 @@ export interface ExtractInput {
   mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "application/pdf";
 }
 
+export class ExtractionError extends Error {
+  status: number;
+  detail?: string;
+  constructor(message: string, status = 500, detail?: string) {
+    super(message);
+    this.name = "ExtractionError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+// Fallback chain — if the configured model isn't available on the user's
+// account we transparently retry with the next one.
+const MODEL_FALLBACKS = [
+  VISION_MODEL,
+  "claude-sonnet-4-6",
+  "claude-haiku-4-5-20251001",
+  "claude-3-5-sonnet-20241022",
+];
+
 export async function extractInvoice(
   input: ExtractInput,
 ): Promise<AIExtractionResult> {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    throw new ExtractionError(
+      "ANTHROPIC_API_KEY is not configured. Add it to your .env file and restart.",
+      500,
+    );
+  }
+
   const client = anthropic();
 
   const isPdf = input.mediaType === "application/pdf";
@@ -70,23 +97,59 @@ export async function extractInvoice(
     { type: "text", text: USER_PROMPT },
   ];
 
-  const resp = await client.messages.create({
-    model: VISION_MODEL,
-    max_tokens: 2048,
-    temperature: 0,
-    system: SYSTEM_PROMPT,
-    messages: [{ role: "user", content }],
-  });
+  let lastErr: any;
+  const tried = new Set<string>();
+  for (const model of MODEL_FALLBACKS) {
+    if (tried.has(model)) continue;
+    tried.add(model);
+    try {
+      const resp = await client.messages.create({
+        model,
+        max_tokens: 2048,
+        temperature: 0,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: "user", content }],
+      });
 
-  // pull the first text block
-  const text =
-    resp.content
-      .filter((b: any) => b.type === "text")
-      .map((b: any) => b.text)
-      .join("\n")
-      .trim() ?? "";
+      const text =
+        resp.content
+          .filter((b: any) => b.type === "text")
+          .map((b: any) => b.text)
+          .join("\n")
+          .trim() ?? "";
 
-  return parseJSON(text);
+      return parseJSON(text);
+    } catch (err: any) {
+      lastErr = err;
+      const msg = String(err?.message ?? err);
+      // Only retry on model-not-found / not-supported style errors.
+      const retryable =
+        /model/i.test(msg) &&
+        /(not.found|invalid|unsupported|does not exist)/i.test(msg);
+      console.error(
+        `[extractInvoice] model=${model} failed:`,
+        err?.status,
+        msg,
+      );
+      if (!retryable) break;
+    }
+  }
+
+  // Surface a concise, actionable error to the API route.
+  const status = lastErr?.status ?? 500;
+  const baseMsg =
+    lastErr?.error?.error?.message ??
+    lastErr?.message ??
+    "Unknown Anthropic SDK error";
+  throw new ExtractionError(
+    `Claude Vision call failed (${status}): ${baseMsg}`,
+    typeof status === "number" ? status : 500,
+    typeof lastErr === "object" ? JSON.stringify(lastErr?.error ?? {}) : undefined,
+  );
+}
+
+export function parseExtractionJSON(raw: string): AIExtractionResult {
+  return parseJSON(raw);
 }
 
 function parseJSON(raw: string): AIExtractionResult {

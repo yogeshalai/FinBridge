@@ -1,103 +1,315 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 480" width="1100" height="480">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" width="1400" height="900" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <!-- backgrounds -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#0a0f1f"/>
+    </linearGradient>
+
+    <!-- accent gradients -->
+    <linearGradient id="gPrimary" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#3b82f6"/>
       <stop offset="100%" stop-color="#06b6d4"/>
     </linearGradient>
-    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="gAI" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#a855f7"/>
       <stop offset="100%" stop-color="#ec4899"/>
     </linearGradient>
-    <style>
-      .lbl { font: 600 14px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto; fill: #fff; }
-      .sub { font: 400 11px ui-sans-serif, system-ui; fill: #cbd5e1; }
-      .arr { stroke: #94a3b8; stroke-width: 1.5; fill: none; marker-end: url(#m); }
-    </style>
-    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    <linearGradient id="gData" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="gWarn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#f43f5e"/>
+    </linearGradient>
+
+    <!-- arrow marker -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
     </marker>
+    <marker id="arrowAI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c084fc"/>
+    </marker>
+
+    <!-- subtle drop shadow -->
+    <filter id="card" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- text styles -->
+    <style><![CDATA[
+      .title  { font: 700 22px ui-sans-serif, system-ui; fill: #f8fafc; letter-spacing: -.01em; }
+      .sub    { font: 400 13px ui-sans-serif, system-ui; fill: #94a3b8; }
+      .tag    { font: 600 11px ui-sans-serif, system-ui; fill: #cbd5e1; letter-spacing: .08em; text-transform: uppercase; }
+      .h      { font: 700 14px ui-sans-serif, system-ui; fill: #f1f5f9; }
+      .b      { font: 500 12px ui-sans-serif, system-ui; fill: #e2e8f0; }
+      .m      { font: 400 11px ui-sans-serif, system-ui; fill: #cbd5e1; }
+      .dim    { font: 400 11px ui-sans-serif, system-ui; fill: #64748b; }
+      .stripe { fill: #1e293b; }
+      .ring   { fill: none; stroke: #334155; stroke-width: 1.5; }
+      .laneBg { fill: rgba(255,255,255,0.02); stroke: #1e293b; stroke-width: 1; rx: 18; }
+    ]]></style>
   </defs>
 
-  <rect width="1100" height="480" fill="#0b1020"/>
-
-  <g transform="translate(50,60)">
-    <rect width="190" height="80" rx="14" fill="url(#g)"/>
-    <text x="20" y="34" class="lbl">Company / Uploader</text>
-    <text x="20" y="56" class="sub">Drag-drops invoices,</text>
-    <text x="20" y="70" class="sub">salary registers, statements</text>
+  <!-- canvas -->
+  <rect width="1400" height="900" fill="url(#bg)"/>
+  <!-- subtle grid -->
+  <g opacity="0.08">
+    <path d="M0 0 H1400" stroke="#475569" stroke-width="0.5"/>
+    <g stroke="#334155" stroke-width="0.5">
+      <line x1="0" y1="170" x2="1400" y2="170"/>
+      <line x1="0" y1="380" x2="1400" y2="380"/>
+      <line x1="0" y1="630" x2="1400" y2="630"/>
+    </g>
   </g>
 
-  <g transform="translate(310,60)">
-    <rect width="220" height="80" rx="14" fill="url(#g)"/>
-    <text x="20" y="34" class="lbl">Next.js 15 (App Router)</text>
-    <text x="20" y="56" class="sub">RSC + Tailwind + shadcn/ui</text>
-    <text x="20" y="70" class="sub">React Query · Framer Motion</text>
+  <!-- header -->
+  <g transform="translate(50,40)">
+    <rect width="44" height="44" rx="11" fill="url(#gPrimary)"/>
+    <path d="M14 14 L14 32 M14 14 L24 22 L30 17 L30 32" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,0)"/>
+    <text x="60" y="22" class="title">FinBridge — System Architecture</text>
+    <text x="60" y="42" class="sub">Multi-tenant AI financial data exchange · Next.js 15 · Supabase · Claude</text>
   </g>
 
-  <g transform="translate(600,60)">
-    <rect width="190" height="80" rx="14" fill="#1e293b" stroke="#334155"/>
-    <text x="20" y="34" class="lbl">Supabase Storage</text>
-    <text x="20" y="56" class="sub">invoices · reports ·</text>
-    <text x="20" y="70" class="sub">salary-registers · bank-statements</text>
+  <!-- legend -->
+  <g transform="translate(1050,45)">
+    <rect width="300" height="50" rx="10" fill="rgba(255,255,255,0.03)" stroke="#1e293b"/>
+    <g transform="translate(14,18)">
+      <rect width="10" height="10" rx="3" fill="url(#gPrimary)"/>
+      <text x="18" y="9" class="m">Web</text>
+      <rect x="60" width="10" height="10" rx="3" fill="url(#gAI)"/>
+      <text x="78" y="9" class="m">AI</text>
+      <rect x="115" width="10" height="10" rx="3" fill="url(#gData)"/>
+      <text x="133" y="9" class="m">Data</text>
+      <rect x="180" width="10" height="10" rx="3" fill="url(#gWarn)"/>
+      <text x="198" y="9" class="m">Storage</text>
+    </g>
+    <text x="14" y="44" class="dim">FinBridge architecture, v1</text>
   </g>
 
-  <g transform="translate(860,60)">
-    <rect width="190" height="80" rx="14" fill="url(#g2)"/>
-    <text x="20" y="34" class="lbl">Claude Opus 4.7</text>
-    <text x="20" y="56" class="sub">Vision extraction</text>
-    <text x="20" y="70" class="sub">→ structured JSON</text>
+  <!-- =====================================================
+       LANE 1 · USERS / TENANTS
+       ===================================================== -->
+  <g transform="translate(40,110)">
+    <rect width="1320" height="120" class="laneBg"/>
+    <text x="18" y="30" class="tag">1 · Tenants &amp; Roles</text>
+    <text x="18" y="50" class="sub">Three-tier hierarchy enforced end-to-end via Postgres Row-Level Security</text>
+
+    <!-- role cards -->
+    <g transform="translate(150,68)">
+      <rect width="200" height="38" rx="10" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="14" y="22" class="h">Platform Admin</text>
+      <text x="135" y="22" class="m" text-anchor="end">manages firms</text>
+    </g>
+    <g transform="translate(370,68)">
+      <rect width="220" height="38" rx="10" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="14" y="22" class="h">Firm Admin</text>
+      <text x="205" y="22" class="m" text-anchor="end">manages accountants + companies</text>
+    </g>
+    <g transform="translate(610,68)">
+      <rect width="180" height="38" rx="10" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="14" y="22" class="h">Accountant</text>
+      <text x="165" y="22" class="m" text-anchor="end">reviews · MIS</text>
+    </g>
+    <g transform="translate(810,68)">
+      <rect width="200" height="38" rx="10" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="14" y="22" class="h">Company Admin</text>
+      <text x="185" y="22" class="m" text-anchor="end">uploads · reports</text>
+    </g>
+    <g transform="translate(1030,68)">
+      <rect width="160" height="38" rx="10" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="14" y="22" class="h">Uploader</text>
+      <text x="146" y="22" class="m" text-anchor="end">drops files</text>
+    </g>
   </g>
 
-  <g transform="translate(310,200)">
-    <rect width="220" height="80" rx="14" fill="#1e293b" stroke="#334155"/>
-    <text x="20" y="34" class="lbl">Postgres · Supabase</text>
-    <text x="20" y="56" class="sub">tenants · firms · companies</text>
-    <text x="20" y="70" class="sub">transactions · audit_logs</text>
+  <!-- =====================================================
+       LANE 2 · FRONTEND (Next.js)
+       ===================================================== -->
+  <g transform="translate(40,250)">
+    <rect width="1320" height="180" class="laneBg"/>
+    <text x="18" y="30" class="tag">2 · Frontend · Next.js 15 (App Router · RSC)</text>
+
+    <!-- public -->
+    <g transform="translate(40,60)">
+      <rect width="220" height="100" rx="14" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">Public</text>
+      <text x="16" y="48" class="b">/  · landing page</text>
+      <text x="16" y="66" class="b">/login · /signup</text>
+      <text x="16" y="84" class="m">Framer Motion · Tailwind</text>
+    </g>
+
+    <!-- dashboards -->
+    <g transform="translate(290,60)">
+      <rect width="430" height="100" rx="14" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">Authenticated dashboards</text>
+      <text x="16" y="48" class="b">/dashboard · /upload · /transactions · /review</text>
+      <text x="16" y="66" class="b">/reports · /companies · /firms · /team · /audit</text>
+      <text x="16" y="84" class="m">RSC fetches scoped by RLS · shadcn/ui · Recharts · Sonner</text>
+    </g>
+
+    <!-- AI pages -->
+    <g transform="translate(750,60)">
+      <rect width="240" height="100" rx="14" fill="url(#gAI)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">AI surfaces</text>
+      <text x="16" y="48" class="b">/review/[id] · side-by-side</text>
+      <text x="16" y="66" class="b">/assistant · finance copilot</text>
+      <text x="16" y="84" class="m">Streaming · context-grounded</text>
+    </g>
+
+    <!-- middleware -->
+    <g transform="translate(1020,60)">
+      <rect width="260" height="100" rx="14" fill="rgba(255,255,255,0.04)" stroke="#334155" stroke-width="1.5"/>
+      <text x="16" y="26" class="h">Middleware</text>
+      <text x="16" y="48" class="b">src/middleware.ts</text>
+      <text x="16" y="66" class="m">Refreshes Supabase session,</text>
+      <text x="16" y="80" class="m">redirects unauth → /login</text>
+    </g>
   </g>
 
-  <g transform="translate(600,200)">
-    <rect width="190" height="80" rx="14" fill="#1e293b" stroke="#334155"/>
-    <text x="20" y="34" class="lbl">Row-Level Security</text>
-    <text x="20" y="56" class="sub">platform → firm →</text>
-    <text x="20" y="70" class="sub">company → user</text>
+  <!-- =====================================================
+       LANE 3 · API + AI SERVICES
+       ===================================================== -->
+  <g transform="translate(40,450)">
+    <rect width="1320" height="170" class="laneBg"/>
+    <text x="18" y="30" class="tag">3 · Server actions · API routes · AI services</text>
+
+    <g transform="translate(40,60)">
+      <rect width="260" height="90" rx="14" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">POST /api/extract</text>
+      <text x="16" y="48" class="b">file → Claude Vision → tx</text>
+      <text x="16" y="66" class="m">Persists ai_processed transaction,</text>
+      <text x="16" y="80" class="m">writes audit log + notifications</text>
+    </g>
+
+    <g transform="translate(320,60)">
+      <rect width="260" height="90" rx="14" fill="url(#gPrimary)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">POST /api/assistant</text>
+      <text x="16" y="48" class="b">question → RAG context → answer</text>
+      <text x="16" y="66" class="m">RLS-scoped transaction slice +</text>
+      <text x="16" y="80" class="m">heads/reports → Claude Sonnet</text>
+    </g>
+
+    <g transform="translate(600,60)">
+      <rect width="220" height="90" rx="14" fill="url(#gAI)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">Claude Opus 4.7</text>
+      <text x="16" y="48" class="b">Vision · OCR · JSON schema</text>
+      <text x="16" y="66" class="m">Vendor · GSTIN · totals ·</text>
+      <text x="16" y="80" class="m">line items · category · confidence</text>
+    </g>
+
+    <g transform="translate(840,60)">
+      <rect width="220" height="90" rx="14" fill="url(#gAI)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">Claude Sonnet 4.6</text>
+      <text x="16" y="48" class="b">Finance copilot · chat</text>
+      <text x="16" y="66" class="m">Grounded in user's RLS-scoped</text>
+      <text x="16" y="80" class="m">transactions and reports</text>
+    </g>
+
+    <g transform="translate(1080,60)">
+      <rect width="200" height="90" rx="14" fill="rgba(255,255,255,0.04)" stroke="#334155" stroke-width="1.5"/>
+      <text x="16" y="26" class="h">Supabase clients</text>
+      <text x="16" y="48" class="b">browser / server / admin</text>
+      <text x="16" y="66" class="m">SSR client refreshes cookies;</text>
+      <text x="16" y="80" class="m">service-role bypasses RLS</text>
+    </g>
   </g>
 
-  <g transform="translate(860,200)">
-    <rect width="190" height="80" rx="14" fill="url(#g2)"/>
-    <text x="20" y="34" class="lbl">Claude Sonnet 4.6</text>
-    <text x="20" y="56" class="sub">AI Finance Assistant</text>
-    <text x="20" y="70" class="sub">RAG over transactions</text>
+  <!-- =====================================================
+       LANE 4 · SUPABASE PLATFORM
+       ===================================================== -->
+  <g transform="translate(40,640)">
+    <rect width="1320" height="240" class="laneBg"/>
+    <text x="18" y="30" class="tag">4 · Supabase · Postgres · Storage · Realtime</text>
+
+    <!-- Auth -->
+    <g transform="translate(40,60)">
+      <rect width="220" height="160" rx="14" fill="url(#gData)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">Auth</text>
+      <text x="16" y="48" class="b">Email · password · session</text>
+      <text x="16" y="68" class="m">5 roles in app_role enum;</text>
+      <text x="16" y="82" class="m">on_auth_user_created trigger</text>
+      <text x="16" y="96" class="m">mirrors users → public.profiles.</text>
+      <line x1="16" y1="108" x2="200" y2="108" stroke="rgba(255,255,255,0.25)"/>
+      <text x="16" y="126" class="b">profiles · firms · companies</text>
+      <text x="16" y="142" class="m">tenancy anchor for RLS</text>
+    </g>
+
+    <!-- Postgres -->
+    <g transform="translate(280,60)">
+      <rect width="380" height="160" rx="14" fill="url(#gData)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">Postgres + Row-Level Security</text>
+      <text x="16" y="48" class="b">documents · transactions · reports</text>
+      <text x="16" y="66" class="b">payment_heads · payment_sub_heads</text>
+      <text x="16" y="84" class="b">audit_logs · notifications · categories</text>
+      <line x1="16" y1="98" x2="360" y2="98" stroke="rgba(255,255,255,0.25)"/>
+      <text x="16" y="116" class="m">RLS helpers: auth_role(), auth_firm_id(),</text>
+      <text x="16" y="132" class="m">auth_company_id(), can_access_company().</text>
+      <text x="16" y="148" class="m">Triggers: handle_new_auth_user, detect_duplicate_invoice.</text>
+    </g>
+
+    <!-- Storage -->
+    <g transform="translate(680,60)">
+      <rect width="320" height="160" rx="14" fill="url(#gWarn)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">Storage</text>
+      <text x="16" y="48" class="b">invoices · reports</text>
+      <text x="16" y="66" class="b">salary-registers · bank-statements</text>
+      <line x1="16" y1="78" x2="300" y2="78" stroke="rgba(255,255,255,0.3)"/>
+      <text x="16" y="98" class="m">Path: &lt;company_id&gt;/yyyy/mm/&lt;uuid&gt;-&lt;name&gt;</text>
+      <text x="16" y="116" class="m">Policies reuse can_access_company() on the</text>
+      <text x="16" y="130" class="m">first path segment — tenant-isolated by design.</text>
+      <text x="16" y="148" class="m">Service role signs short-lived URLs for preview.</text>
+    </g>
+
+    <!-- Realtime -->
+    <g transform="translate(1020,60)">
+      <rect width="260" height="160" rx="14" fill="url(#gData)" filter="url(#card)"/>
+      <text x="16" y="26" class="h">Realtime</text>
+      <text x="16" y="48" class="b">postgres_changes channel</text>
+      <text x="16" y="66" class="b">filter: recipient_id=eq.&lt;user&gt;</text>
+      <line x1="16" y1="78" x2="240" y2="78" stroke="rgba(255,255,255,0.3)"/>
+      <text x="16" y="98" class="m">Notification bell subscribes</text>
+      <text x="16" y="112" class="m">to inserts → live badge count.</text>
+      <text x="16" y="132" class="m">Approvals, rejections and AI</text>
+      <text x="16" y="146" class="m">extractions emit notifications.</text>
+    </g>
   </g>
 
-  <g transform="translate(50,340)">
-    <rect width="220" height="80" rx="14" fill="url(#g)"/>
-    <text x="20" y="34" class="lbl">Accountant /review/[id]</text>
-    <text x="20" y="56" class="sub">Side-by-side preview,</text>
-    <text x="20" y="70" class="sub">edit → approve / reject</text>
-  </g>
+  <!-- =====================================================
+       FLOW ARROWS (key data paths)
+       ===================================================== -->
+  <!-- frontend → /api/extract -->
+  <path d="M460 360 C 460 410 170 410 170 510" stroke="#94a3b8" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <text x="195" y="430" class="dim">multipart upload + ID</text>
 
-  <g transform="translate(310,340)">
-    <rect width="220" height="80" rx="14" fill="#1e293b" stroke="#334155"/>
-    <text x="20" y="34" class="lbl">Realtime notifications</text>
-    <text x="20" y="56" class="sub">Supabase Realtime</text>
-    <text x="20" y="70" class="sub">in-app bell · audit timeline</text>
-  </g>
+  <!-- /api/extract → Claude Vision -->
+  <path d="M300 540 L 600 540" stroke="#c084fc" stroke-width="1.8" fill="none" marker-end="url(#arrowAI)"/>
+  <text x="320" y="534" class="dim">base64 / pdf</text>
 
-  <g transform="translate(600,340)">
-    <rect width="220" height="80" rx="14" fill="url(#g)"/>
-    <text x="20" y="34" class="lbl">Dashboards · MIS Reports</text>
-    <text x="20" y="56" class="sub">Recharts · KPIs · cashflow</text>
-    <text x="20" y="70" class="sub">accountants publish · companies download</text>
-  </g>
+  <!-- /api/extract → Postgres -->
+  <path d="M170 600 C 170 630 470 630 470 690" stroke="#94a3b8" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <text x="180" y="660" class="dim">insert transaction (ai_processed)</text>
 
-  <path d="M240 100 L310 100" class="arr"/>
-  <path d="M530 100 L600 100" class="arr"/>
-  <path d="M790 100 L860 100" class="arr"/>
-  <path d="M955 140 L955 200" class="arr"/>
-  <path d="M790 240 L860 240" class="arr"/>
-  <path d="M530 240 L600 240" class="arr"/>
-  <path d="M420 140 L420 200" class="arr"/>
-  <path d="M270 380 L310 380" class="arr"/>
-  <path d="M530 380 L600 380" class="arr"/>
-  <path d="M420 280 L420 340" class="arr"/>
+  <!-- /api/extract → Storage -->
+  <path d="M170 600 C 170 640 760 640 760 690" stroke="#94a3b8" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <text x="700" y="680" class="dim">signed URL · download original</text>
+
+  <!-- /api/assistant → Claude Sonnet -->
+  <path d="M580 540 L 840 540" stroke="#c084fc" stroke-width="1.8" fill="none" marker-end="url(#arrowAI)"/>
+  <text x="600" y="534" class="dim">RAG context</text>
+
+  <!-- /api/assistant → Postgres -->
+  <path d="M450 600 C 450 640 480 660 470 690" stroke="#94a3b8" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Frontend ↔ middleware -->
+  <path d="M1150 360 L 1150 250 L 1150 250" stroke="#94a3b8" stroke-width="1.6" fill="none" marker-end="url(#arrow)" opacity="0"/>
+
+  <!-- Realtime → frontend (callback) -->
+  <path d="M1150 640 C 1150 470 1150 380 1150 360" stroke="#10b981" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <text x="1160" y="500" class="dim">realtime inserts</text>
+
+  <!-- Auth → middleware -->
+  <path d="M150 640 C 150 470 1150 470 1150 380" stroke="#10b981" stroke-width="1.4" stroke-dasharray="4 4" fill="none" marker-end="url(#arrow)"/>
+  <text x="1090" y="460" class="dim">session cookie</text>
 </svg>

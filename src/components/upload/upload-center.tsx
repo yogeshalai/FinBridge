@@ -142,7 +142,13 @@ export function UploadCenter({
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e?.error?.formErrors?.[0] ?? e?.error ?? "Extraction failed");
+        const msg =
+          (typeof e?.error === "string" && e.error) ||
+          e?.error?.formErrors?.[0] ||
+          (Array.isArray(e?.error?.fieldErrors) && e.error.fieldErrors[0]) ||
+          (e?.detail && `${e?.error ?? "Extraction failed"} — ${e.detail}`) ||
+          `Extraction failed (HTTP ${res.status})`;
+        throw new Error(msg);
       }
       const { transaction } = await res.json();
       setItems((prev) =>
