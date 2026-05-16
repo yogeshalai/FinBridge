@@ -27,12 +27,18 @@ export default async function ReviewQueuePage() {
   const { data: txs } = await supabase
     .from("transactions")
     .select(
-      "id, vendor_name, invoice_number, invoice_date, total_amount, ai_confidence, status, category, type, is_duplicate, created_at",
+      "id, vendor_name, invoice_number, invoice_date, total_amount, ai_confidence, status, category, type, is_duplicate, created_at, uploader:profiles!transactions_uploaded_by_fkey(full_name, email)",
     )
     .order("created_at", { ascending: false })
     .limit(200);
 
-  const items = txs ?? [];
+  const items = (txs ?? []).map((t: any) => ({
+    ...t,
+    uploader_name:
+      (t.uploader?.full_name as string | null) ??
+      (t.uploader?.email as string | null) ??
+      null,
+  }));
   const groups = {
     pending: items.filter((t) =>
       ["uploaded", "ai_processed", "under_review"].includes(t.status as string),
@@ -90,6 +96,7 @@ function ReviewTable({ rows }: { rows: any[] }) {
             <TableHead>Category</TableHead>
             <TableHead>AI conf.</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>Uploaded by</TableHead>
             <TableHead className="text-right"></TableHead>
           </TableRow>
         </TableHeader>
@@ -121,6 +128,9 @@ function ReviewTable({ rows }: { rows: any[] }) {
                 <Badge variant={STATUS_TONE[t.status as string] as any}>
                   {STATUS_LABEL[t.status as string]}
                 </Badge>
+              </TableCell>
+              <TableCell className="text-xs text-muted-foreground">
+                {t.uploader_name ?? "—"}
               </TableCell>
               <TableCell className="text-right">
                 <Link

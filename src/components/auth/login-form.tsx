@@ -22,7 +22,7 @@ export function LoginForm() {
   const search = useSearchParams();
   const next = search.get("next") ?? "/dashboard";
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("Demo@12345");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
@@ -80,24 +80,26 @@ export function LoginForm() {
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
       </Button>
 
-      <div className="pt-2">
-        <p className="text-center text-xs uppercase tracking-wider text-muted-foreground">
-          Or pick a demo persona
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {DEMO_USERS.map((u) => (
-            <button
-              key={u.email}
-              type="button"
-              onClick={() => setEmail(u.email)}
-              className="rounded-md border bg-background px-2.5 py-1.5 text-left text-xs hover:border-primary/50 hover:bg-primary/5"
-            >
-              <div className="font-medium">{u.label}</div>
-              <div className="truncate text-muted-foreground">{u.email}</div>
-            </button>
-          ))}
+      {process.env.NEXT_PUBLIC_SHOW_DEMO_LOGINS === "true" && (
+        <div className="pt-2">
+          <p className="text-center text-xs uppercase tracking-wider text-muted-foreground">
+            Or pick a demo persona
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {DEMO_USERS.map((u) => (
+              <button
+                key={u.email}
+                type="button"
+                onClick={() => setEmail(u.email)}
+                className="rounded-md border bg-background px-2.5 py-1.5 text-left text-xs hover:border-primary/50 hover:bg-primary/5"
+              >
+                <div className="font-medium">{u.label}</div>
+                <div className="truncate text-muted-foreground">{u.email}</div>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </form>
   );
 }

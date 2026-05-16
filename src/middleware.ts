@@ -7,6 +7,9 @@ const PUBLIC_PATHS = [
   "/signup",
   "/auth/callback",
   "/forgot-password",
+  "/offline",
+  "/manifest.json",
+  "/sw.js",
 ];
 
 function isPublic(pathname: string) {
@@ -14,7 +17,7 @@ function isPublic(pathname: string) {
   if (pathname.startsWith("/_next")) return true;
   if (pathname.startsWith("/api/public")) return true;
   if (pathname.startsWith("/favicon")) return true;
-  if (pathname.match(/\.(png|jpg|jpeg|svg|webp|ico|css|js|map)$/)) return true;
+  if (pathname.match(/\.(png|jpg|jpeg|svg|webp|ico|css|js|map|json|webmanifest)$/)) return true;
   return false;
 }
 

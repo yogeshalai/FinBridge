@@ -1,12 +1,54 @@
 {
-  "name": "FinBridge",
+  "name": "FinBridge — AI-powered financial data exchange",
   "short_name": "FinBridge",
-  "description": "AI-powered financial data exchange",
+  "description": "Multi-tenant platform that connects companies with their accounting firms. Upload invoices, let AI extract them, and ship clean transactions in seconds.",
+  "id": "/",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
   "background_color": "#0b1020",
   "theme_color": "#0b1020",
+  "categories": ["business", "finance", "productivity"],
+  "lang": "en",
+  "dir": "ltr",
+  "prefer_related_applications": false,
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Upload invoice",
+      "short_name": "Upload",
+      "description": "Drop a PDF or image and let AI extract the data",
+      "url": "/upload",
+      "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Review queue",
+      "short_name": "Review",
+      "description": "Review extracted transactions",
+      "url": "/review",
+      "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Assistant",
+      "short_name": "Assistant",
+      "description": "Chat with the FinBridge AI assistant",
+      "url": "/assistant",
+      "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    }
   ]
 }

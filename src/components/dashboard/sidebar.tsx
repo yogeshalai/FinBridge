@@ -35,7 +35,7 @@ const NAV: NavItem[] = [
   { label: "Reports", href: "/reports", icon: FileBarChart2, roles: ["firm_admin","accountant","company_admin","uploader"] },
   { label: "AI Assistant", href: "/assistant", icon: Bot, roles: ["platform_admin","firm_admin","accountant","company_admin","uploader"] },
   { label: "Companies", href: "/companies", icon: Building2, roles: ["firm_admin"] },
-  { label: "Accountants", href: "/team", icon: Users, roles: ["firm_admin"] },
+  { label: "Team", href: "/team", icon: Users, roles: ["platform_admin", "firm_admin"] },
   { label: "Firms", href: "/firms", icon: Building2, roles: ["platform_admin"] },
   { label: "Audit Trail", href: "/audit", icon: History, roles: ["platform_admin","firm_admin","accountant","company_admin"] },
   { label: "Settings", href: "/settings", icon: Settings, roles: ["platform_admin","firm_admin","company_admin"] },

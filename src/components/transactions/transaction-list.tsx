@@ -34,6 +34,7 @@ interface Row {
   category: string | null;
   created_at: string;
   uploaded_by: string | null;
+  uploader_name: string | null;
 }
 
 /**
@@ -52,6 +53,10 @@ export function TransactionList({
 }) {
   const [rows, setRows] = useState<Row[]>(initial);
   const hideDeleteForRole = currentUserRole === "accountant";
+  const showUploaderColumn =
+    currentUserRole === "firm_admin" ||
+    currentUserRole === "accountant" ||
+    currentUserRole === "company_admin";
 
   const searchParams = useSearchParams();
   const query = (searchParams.get("q") ?? "").trim().toLowerCase();
@@ -116,6 +121,7 @@ export function TransactionList({
             <TableHead className="text-right">Amount</TableHead>
             <TableHead>Category</TableHead>
             <TableHead>Status</TableHead>
+            {showUploaderColumn && <TableHead>Uploaded by</TableHead>}
             <TableHead className="text-right"></TableHead>
           </TableRow>
         </TableHeader>
@@ -157,6 +163,11 @@ export function TransactionList({
                     {STATUS_LABEL[t.status]}
                   </Badge>
                 </TableCell>
+                {showUploaderColumn && (
+                  <TableCell className="text-xs text-muted-foreground">
+                    {t.uploader_name ?? "—"}
+                  </TableCell>
+                )}
                 <TableCell className="text-right">
                   <TransactionRowActions
                     id={t.id}

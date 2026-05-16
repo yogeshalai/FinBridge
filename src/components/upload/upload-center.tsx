@@ -8,9 +8,11 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   CheckCircle2,
+  Circle,
   FileText,
   Image as ImageIcon,
   Loader2,
+  Minus,
   Plus,
   Sparkles,
   Trash2,
@@ -56,6 +58,13 @@ interface UploadItem {
   vendor?: string;
   total?: number;
   confidence?: number;
+  gstin?: string | null;
+}
+
+type StepState = "pending" | "active" | "done" | "failed" | "skipped";
+interface Step {
+  label: string;
+  state: StepState;
 }
 
 interface DuplicateInfo {
@@ -313,6 +322,7 @@ export function UploadCenter({
                 vendor: transaction.vendor_name,
                 total: transaction.total_amount,
                 confidence: transaction.ai_confidence,
+                gstin: transaction.vendor_gstin ?? null,
               }
             : p,
         ),
@@ -528,6 +538,7 @@ export function UploadCenter({
                       )}
                     </p>
                     <Progress value={it.progress} className="mt-2 h-1" />
+                    <ActivityTimeline item={it} />
                     {it.error && (
                       <p className="mt-2 text-xs text-destructive">{it.error}</p>
                     )}
@@ -678,6 +689,131 @@ export function UploadCenter({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function stepsForItem(it: UploadItem): Step[] {
+  // Step 1 — file upload to Storage + documents row.
+  // Done as soon as the API call to /api/extract has started or finished.
+  const uploadDone =
+    it.status === "extracting" ||
+    it.status === "done" ||
+    it.status === "duplicate" ||
+    (it.status === "error" && it.progress >= 30);
+
+  const uploadStep: Step = {
+    label: "Invoice uploaded",
+    state:
+      it.status === "uploading"
+        ? "active"
+        : it.status === "error" && !uploadDone
+          ? "failed"
+          : "done",
+  };
+
+  // Step 2 — Claude Vision extracted vendor.
+  const vendorStep: Step = {
+    label: it.vendor ? `AI extracted vendor · ${it.vendor}` : "AI extracted vendor",
+    state:
+      it.status === "uploading"
+        ? "pending"
+        : it.status === "extracting"
+          ? "active"
+          : it.status === "done"
+            ? it.vendor
+              ? "done"
+              : "skipped"
+            : it.status === "duplicate"
+              ? "done"
+              : "failed",
+  };
+
+  // Step 3 — GSTIN parsed from the extraction.
+  const gstStep: Step = {
+    label: it.gstin ? `GST detected · ${it.gstin}` : "GST detected",
+    state:
+      it.status === "uploading"
+        ? "pending"
+        : it.status === "extracting"
+          ? "active"
+          : it.status === "done"
+            ? it.gstin
+              ? "done"
+              : "skipped"
+            : it.status === "duplicate"
+              ? "done"
+              : "failed",
+  };
+
+  // Step 4 — Duplicate check completed.
+  const dupStep: Step = {
+    label:
+      it.status === "duplicate"
+        ? "Duplicate detected — upload blocked"
+        : "Duplicate check completed",
+    state:
+      it.status === "uploading"
+        ? "pending"
+        : it.status === "extracting"
+          ? "active"
+          : it.status === "done"
+            ? "done"
+            : it.status === "duplicate"
+              ? "failed"
+              : "failed",
+  };
+
+  // Step 5 — Transaction queued for accountant review.
+  const reviewStep: Step = {
+    label: "Sent to accountant review",
+    state:
+      it.status === "done"
+        ? "done"
+        : it.status === "duplicate" || it.status === "error"
+          ? "skipped"
+          : "pending",
+  };
+
+  return [uploadStep, vendorStep, gstStep, dupStep, reviewStep];
+}
+
+function StepIcon({ state }: { state: StepState }) {
+  if (state === "done")
+    return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />;
+  if (state === "active")
+    return <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-primary" />;
+  if (state === "failed")
+    return <XCircle className="h-3.5 w-3.5 shrink-0 text-destructive" />;
+  if (state === "skipped")
+    return <Minus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />;
+  return <Circle className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40" />;
+}
+
+function ActivityTimeline({ item }: { item: UploadItem }) {
+  const steps = stepsForItem(item);
+  return (
+    <ul className="mt-3 space-y-1.5 rounded-md border bg-muted/30 px-3 py-2">
+      {steps.map((s) => (
+        <li key={s.label} className="flex items-center gap-2 text-xs">
+          <StepIcon state={s.state} />
+          <span
+            className={
+              s.state === "done"
+                ? "text-foreground"
+                : s.state === "active"
+                  ? "text-foreground/90"
+                  : s.state === "failed"
+                    ? "text-destructive"
+                    : s.state === "skipped"
+                      ? "text-muted-foreground line-through"
+                      : "text-muted-foreground"
+            }
+          >
+            {s.label}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

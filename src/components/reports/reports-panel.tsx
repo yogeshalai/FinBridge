@@ -1,244 +1,177 @@
 "use client";
 
-import { useState } from "react";
-import { useDropzone } from "react-dropzone";
-import { toast } from "sonner";
-import { FileBarChart2, Loader2, UploadCloud } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { bytesToReadable, formatDate } from "@/lib/utils";
-import type { AppRole, Report } from "@/lib/types";
+import { useMemo } from "react";
+import { motion } from "framer-motion";
+import { FileBarChart2, Sparkles, BookOpenCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { MisKpis } from "@/components/reports/mis-kpis";
+import { MisUpload } from "@/components/reports/mis-upload";
+import { MisSummary } from "@/components/reports/mis-summary";
+import { MisCharts } from "@/components/reports/mis-charts";
+import { MisTable } from "@/components/reports/mis-table";
+import { MisActivity } from "@/components/reports/mis-activity";
+import { MisAIChat } from "@/components/reports/mis-ai-chat";
+import { MisGenerate } from "@/components/reports/mis-generate";
+import type { AppRole, AuditLog, Report } from "@/lib/types";
+
+interface Tx {
+  id: string;
+  category: string | null;
+  total_amount: number | null;
+  invoice_date: string | null;
+  created_at: string;
+  type: string;
+  status: string;
+  vendor_name: string | null;
+}
+
+interface MonthlyTx {
+  id: string;
+  status: string;
+  total_amount: number | null;
+  type: string;
+  invoice_date: string | null;
+  created_at: string;
+  ai_confidence: number | null;
+}
 
 export function ReportsPanel({
   role,
   reports,
   companies,
+  transactions = [],
+  monthlyTransactions = [],
+  audit = [],
 }: {
   role: AppRole;
   reports: Report[];
   companies: { id: string; name: string }[];
+  transactions?: Tx[];
+  monthlyTransactions?: MonthlyTx[];
+  audit?: AuditLog[];
 }) {
   const canUpload = ["firm_admin", "accountant", "platform_admin"].includes(role);
-  const [title, setTitle] = useState("");
-  const [companyId, setCompanyId] = useState(companies[0]?.id ?? "");
-  const [pending, setPending] = useState(false);
-  const [period, setPeriod] = useState<{ start: string; end: string }>({
-    start: "",
-    end: "",
-  });
 
-  const { getRootProps, getInputProps, isDragActive, acceptedFiles } =
-    useDropzone({
-      multiple: false,
-      accept: {
-        "application/pdf": [".pdf"],
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-        "application/vnd.ms-excel": [".xls"],
-        "text/csv": [".csv"],
-      },
-    });
-
-  async function publish() {
-    const file = acceptedFiles[0];
-    if (!file) return toast.error("Choose a file");
-    if (!title) return toast.error("Add a title");
-    if (!companyId) return toast.error("Pick a company");
-    setPending(true);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const now = new Date();
-      const path = `${companyId}/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${crypto.randomUUID()}-${file.name}`;
-      const { error: upErr } = await supabase.storage
-        .from("reports")
-        .upload(path, file, { contentType: file.type });
-      if (upErr) throw upErr;
-
-      const { error } = await supabase.from("reports").insert({
-        company_id: companyId,
-        title,
-        period_start: period.start || null,
-        period_end: period.end || null,
-        storage_bucket: "reports",
-        storage_path: path,
-        file_name: file.name,
-        file_size: file.size,
-        mime_type: file.type,
-      });
-      if (error) throw error;
-
-      await supabase.from("audit_logs").insert({
-        company_id: companyId,
-        action: "report_upload",
-        entity_type: "report",
-        message: title,
-      });
-
-      toast.success("Report published");
-      setTitle("");
-      setPeriod({ start: "", end: "" });
-      location.reload();
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function downloadReport(r: Report) {
-    const supabase = createSupabaseBrowserClient();
-    const { data } = await supabase.storage
-      .from(r.storage_bucket)
-      .createSignedUrl(r.storage_path, 60 * 5);
-    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
-  }
+  const {
+    totalReports,
+    pendingReports,
+    companiesServed,
+    monthlySpend,
+    thisMonthReports,
+    aiInsightsCount,
+  } = useMemo(() => {
+    const now = new Date();
+    const thisMonth = `${now.getFullYear()}-${now.getMonth()}`;
+    const monthlySpend = monthlyTransactions
+      .filter(
+        (t) =>
+          t.status === "accepted" &&
+          t.type !== "invoice_sales" &&
+          t.type !== "payment_receipt",
+      )
+      .reduce((sum, t) => sum + Number(t.total_amount ?? 0), 0);
+    const thisMonthCount = reports.filter((r) => {
+      const d = new Date(r.created_at);
+      return `${d.getFullYear()}-${d.getMonth()}` === thisMonth;
+    }).length;
+    const pendingCount = transactions.filter(
+      (t) =>
+        t.status === "uploaded" ||
+        t.status === "ai_processed" ||
+        t.status === "under_review",
+    ).length;
+    const aiCount = monthlyTransactions.filter(
+      (t) => t.ai_confidence !== null && t.ai_confidence !== undefined,
+    ).length;
+    return {
+      totalReports: reports.length,
+      pendingReports: pendingCount,
+      companiesServed: companies.length,
+      monthlySpend,
+      thisMonthReports: thisMonthCount,
+      aiInsightsCount: aiCount,
+    };
+  }, [reports, transactions, monthlyTransactions, companies.length]);
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">MIS Reports</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Accountants publish, companies download.
-        </p>
-      </header>
+    <div className="space-y-6 pb-12">
+      <motion.header
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-fuchsia-500/5 to-cyan-500/10 p-6"
+      >
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-gradient-to-br from-primary/40 via-fuchsia-500/30 to-cyan-500/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-16 -left-16 h-44 w-44 rounded-full bg-gradient-to-br from-cyan-500/30 to-emerald-500/20 blur-3xl" />
+        <div className="relative flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-primary via-fuchsia-500 to-cyan-500 text-white shadow-lg">
+                <FileBarChart2 className="h-5 w-5" />
+              </span>
+              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+                MIS Reports
+              </h1>
+              <Badge variant="primary" className="gap-1">
+                <Sparkles className="h-3 w-3" /> AI-powered
+              </Badge>
+            </div>
+            <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+              Publish board-ready MIS reports, monitor financial health, and let AI
+              surface the trends, vendors and risks that matter most.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1 rounded-full border bg-background/60 px-2 py-1 backdrop-blur">
+                <BookOpenCheck className="h-3 w-3 text-emerald-500" />
+                {reports.length} reports published
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border bg-background/60 px-2 py-1 backdrop-blur">
+                <Sparkles className="h-3 w-3 text-primary" />
+                {aiInsightsCount} AI insights this month
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border bg-background/60 px-2 py-1 backdrop-blur">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                Live workspace
+              </span>
+            </div>
+          </div>
+          {canUpload && <MisGenerate companies={companies} />}
+        </div>
+      </motion.header>
 
-      {canUpload && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Publish a report</CardTitle>
-            <CardDescription>Upload PDFs, spreadsheets or CSV.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Title</Label>
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="April 2026 MIS"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Company</Label>
-              <Select value={companyId} onValueChange={setCompanyId}>
-                <SelectTrigger><SelectValue placeholder="Company" /></SelectTrigger>
-                <SelectContent>
-                  {companies.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Period start</Label>
-              <Input
-                type="date"
-                value={period.start}
-                onChange={(e) => setPeriod({ ...period, start: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Period end</Label>
-              <Input
-                type="date"
-                value={period.end}
-                onChange={(e) => setPeriod({ ...period, end: e.target.value })}
-              />
-            </div>
-            <div
-              {...getRootProps()}
-              className={`md:col-span-2 cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition ${isDragActive ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
-            >
-              <input {...getInputProps()} />
-              <UploadCloud className="mx-auto h-8 w-8 text-primary" />
-              <p className="mt-2 text-sm">
-                {acceptedFiles[0]?.name ?? "Drop a PDF / XLSX / CSV here"}
-              </p>
-            </div>
-            <Button
-              variant="gradient"
-              className="md:col-span-2"
-              disabled={pending}
-              onClick={publish}
-            >
-              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Publish report"}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      <MisKpis
+        totalReports={totalReports}
+        pendingReports={pendingReports}
+        companiesServed={companiesServed}
+        monthlySpend={monthlySpend}
+        thisMonthReports={thisMonthReports}
+        aiInsights={aiInsightsCount}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Published reports</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead>Period</TableHead>
-                <TableHead>File</TableHead>
-                <TableHead>Published</TableHead>
-                <TableHead className="text-right"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {reports.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                    No reports yet.
-                  </TableCell>
-                </TableRow>
-              )}
-              {reports.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
-                      <FileBarChart2 className="h-4 w-4 text-muted-foreground" />
-                      {r.title}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {r.period_start ? formatDate(r.period_start) : "—"} →{" "}
-                    {r.period_end ? formatDate(r.period_end) : "—"}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {r.file_name} · {bytesToReadable(r.file_size)}
-                  </TableCell>
-                  <TableCell className="text-xs">{formatDate(r.created_at)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" variant="outline" onClick={() => downloadReport(r)}>
-                      Download
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className="space-y-4 lg:col-span-3">
+          {canUpload && (
+            <MisUpload
+              companies={companies}
+              onPublished={() => {
+                if (typeof window !== "undefined") {
+                  setTimeout(() => location.reload(), 200);
+                }
+              }}
+            />
+          )}
+          <MisActivity audit={audit} />
+        </div>
+        <div className="lg:col-span-2">
+          <MisSummary data={transactions} />
+        </div>
+      </div>
+
+      <MisCharts transactions={transactions} reports={reports} />
+
+      <MisTable reports={reports} companies={companies} />
+
+      <MisAIChat />
     </div>
   );
 }

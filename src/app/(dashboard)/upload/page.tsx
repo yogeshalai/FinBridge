@@ -1,7 +1,6 @@
 import { requireAuth } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { UploadCenter } from "@/components/upload/upload-center";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata = { title: "Upload Invoice · FinBridge" };
 
@@ -49,25 +48,6 @@ export default async function UploadPage() {
         companies={companies}
         recent={recent ?? []}
       />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>How AI extraction works</CardTitle>
-          <CardDescription>
-            FinBridge sends your file to Claude Vision, parses the structured
-            JSON it returns, and creates a transaction in <code>ai_processed</code> status.
-            Your accountant reviews and approves from the Review queue.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ol className="ml-5 list-decimal space-y-1.5 text-sm text-muted-foreground">
-            <li>File uploaded to Supabase Storage (RLS-protected).</li>
-            <li>Claude Vision extracts vendor, dates, line items, totals, GSTIN.</li>
-            <li>Smart category, confidence score and audit log are written.</li>
-            <li>Accountants get a realtime notification to review.</li>
-          </ol>
-        </CardContent>
-      </Card>
     </div>
   );
 }

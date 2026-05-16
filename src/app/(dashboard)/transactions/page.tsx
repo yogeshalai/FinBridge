@@ -11,7 +11,7 @@ export default async function TransactionsPage() {
   const { data: txs } = await supabase
     .from("transactions")
     .select(
-      "id, vendor_name, invoice_number, invoice_date, total_amount, status, type, category, created_at, uploaded_by",
+      "id, vendor_name, invoice_number, invoice_date, total_amount, status, type, category, created_at, uploaded_by, uploader:profiles!transactions_uploaded_by_fkey(full_name, email)",
     )
     .order("created_at", { ascending: false })
     .limit(500);
@@ -27,6 +27,10 @@ export default async function TransactionsPage() {
     category: t.category as string | null,
     created_at: t.created_at as string,
     uploaded_by: (t.uploaded_by as string | null) ?? null,
+    uploader_name:
+      (t.uploader?.full_name as string | null) ??
+      (t.uploader?.email as string | null) ??
+      null,
   }));
 
   return (
