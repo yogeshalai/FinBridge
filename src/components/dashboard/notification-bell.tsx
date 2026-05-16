@@ -18,6 +18,7 @@ import type { AppNotification } from "@/lib/types";
 
 export function NotificationBell({ userId }: { userId: string }) {
   const [items, setItems] = useState<AppNotification[]>([]);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -68,8 +69,20 @@ export function NotificationBell({ userId }: { userId: string }) {
     setItems((prev) => prev.map((i) => ({ ...i, read: true })));
   }
 
+  async function markOneRead(id: string) {
+    setItems((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, read: true } : i)),
+    );
+    const supabase = createSupabaseBrowserClient();
+    await supabase
+      .from("notifications")
+      .update({ read: true })
+      .eq("id", id)
+      .eq("read", false);
+  }
+
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative">
           <Bell className="h-4 w-4" />
@@ -103,6 +116,10 @@ export function NotificationBell({ userId }: { userId: string }) {
             <Link
               key={n.id}
               href={n.link ?? "#"}
+              onClick={() => {
+                setOpen(false);
+                if (!n.read) markOneRead(n.id);
+              }}
               className="block border-b px-3 py-2 hover:bg-accent"
             >
               <div className="flex items-center justify-between gap-2">

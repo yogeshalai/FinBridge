@@ -6,11 +6,14 @@ import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
   CheckCircle2,
   FileText,
   Image as ImageIcon,
   Loader2,
+  Plus,
   Sparkles,
+  Trash2,
   UploadCloud,
   XCircle,
 } from "lucide-react";
@@ -26,6 +29,13 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   STATUS_LABEL,
@@ -39,13 +49,36 @@ import type { DocumentType } from "@/lib/types";
 interface UploadItem {
   id: string;
   file: File;
-  status: "uploading" | "extracting" | "done" | "error";
+  status: "uploading" | "extracting" | "done" | "error" | "duplicate";
   progress: number;
   error?: string;
   txId?: string;
   vendor?: string;
   total?: number;
   confidence?: number;
+}
+
+interface DuplicateInfo {
+  itemId: string;
+  fileName: string;
+  detail: string;
+  duplicate: {
+    id: string;
+    vendor_name: string | null;
+    invoice_number: string | null;
+    invoice_date: string | null;
+    total_amount: number | null;
+    currency: string | null;
+    status: string;
+    created_at: string;
+  };
+  extraction: {
+    vendor_name: string | null;
+    invoice_number: string | null;
+    invoice_date: string | null;
+    total_amount: number | null;
+    currency: string | null;
+  };
 }
 
 const TYPE_OPTIONS: { value: DocumentType; label: string; bucket: string }[] = [
@@ -68,8 +101,28 @@ export function UploadCenter({
   const [companyId, setCompanyId] = useState(defaultCompanyId);
   const [docType, setDocType] = useState<DocumentType>("invoice_purchase");
   const [items, setItems] = useState<UploadItem[]>([]);
+  // Files picked but not yet uploaded — user must click "Upload" to begin.
+  const [staged, setStaged] = useState<File[]>([]);
+  const [duplicateAlert, setDuplicateAlert] = useState<DuplicateInfo | null>(
+    null,
+  );
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  // Close the duplicate dialog and drop the blocked row from the upload queue
+  // so the user is back to a clean slate.
+  function dismissDuplicate() {
+    if (duplicateAlert) {
+      const blockedId = duplicateAlert.itemId;
+      setItems((prev) => prev.filter((p) => p.id !== blockedId));
+    }
+    setDuplicateAlert(null);
+  }
+
+  const {
+    getRootProps,
+    getInputProps,
+    isDragActive,
+    open: openFilePicker,
+  } = useDropzone({
     accept: {
       "image/png": [".png"],
       "image/jpeg": [".jpg", ".jpeg"],
@@ -77,14 +130,74 @@ export function UploadCenter({
       "application/pdf": [".pdf"],
     },
     multiple: true,
+    noClick: false,
+    // Drop / pick just stages the files — nothing is uploaded until the
+    // user clicks the "Upload" button.
     onDrop: (accepted) => {
-      if (!companyId) {
-        toast.error("Pick a company first");
-        return;
-      }
-      accepted.forEach((f) => processFile(f));
+      if (accepted.length === 0) return;
+      setStaged((prev) => {
+        const seen = new Set(prev.map((f) => f.name + ":" + f.size));
+        const incoming = accepted.filter(
+          (f) => !seen.has(f.name + ":" + f.size),
+        );
+        if (incoming.length < accepted.length) {
+          toast.info("Some files were already staged.");
+        }
+        return [...prev, ...incoming];
+      });
     },
   });
+
+  function removeStaged(file: File) {
+    setStaged((prev) =>
+      prev.filter((f) => !(f.name === file.name && f.size === file.size)),
+    );
+  }
+
+  function uploadStaged() {
+    if (!companyId) {
+      toast.error("Pick a company first");
+      return;
+    }
+    if (staged.length === 0) {
+      toast.error("Nothing to upload — drop or pick a file first");
+      return;
+    }
+    const files = staged.slice();
+    setStaged([]);
+    files.forEach((f) => processFile(f));
+  }
+
+  async function deleteItem(item: UploadItem) {
+    const sure = window.confirm(
+      `Delete "${item.file.name}"? The uploaded file and its extracted transaction will be removed.`,
+    );
+    if (!sure) return;
+
+    // Confirmed → drop the row from the UI immediately.
+    setItems((prev) => prev.filter((p) => p.id !== item.id));
+
+    // If there's no server-side record yet, we're done.
+    if (item.status !== "done" || !item.txId) return;
+
+    try {
+      const res = await fetch(`/api/transactions/${item.txId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(e?.error ?? `Delete failed (HTTP ${res.status})`);
+      }
+      toast.success(`Deleted "${item.file.name}"`);
+    } catch (err: any) {
+      // Restore the row so the user can retry.
+      setItems((prev) => {
+        if (prev.some((p) => p.id === item.id)) return prev;
+        return [item, ...prev];
+      });
+      toast.error(err.message ?? "Delete failed");
+    }
+  }
 
   async function processFile(file: File) {
     const id = crypto.randomUUID();
@@ -142,6 +255,41 @@ export function UploadCenter({
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
+        if (res.status === 409 && e?.duplicate) {
+          // Server already removed the just-uploaded document. Surface the
+          // blocked state on the row, then open the dialog. The row is
+          // discarded as soon as the user dismisses the dialog.
+          setItems((prev) =>
+            prev.map((p) =>
+              p.id === id
+                ? {
+                    ...p,
+                    status: "duplicate",
+                    progress: 100,
+                    error:
+                      e.detail ??
+                      "This invoice is already in the system — upload blocked.",
+                  }
+                : p,
+            ),
+          );
+          setDuplicateAlert({
+            itemId: id,
+            fileName: file.name,
+            detail:
+              e.detail ??
+              "An invoice with the same number already exists for this vendor.",
+            duplicate: e.duplicate,
+            extraction: e.extraction ?? {
+              vendor_name: null,
+              invoice_number: null,
+              invoice_date: null,
+              total_amount: null,
+              currency: null,
+            },
+          });
+          return;
+        }
         const msg =
           (typeof e?.error === "string" && e.error) ||
           e?.error?.formErrors?.[0] ||
@@ -151,6 +299,9 @@ export function UploadCenter({
         throw new Error(msg);
       }
       const { transaction } = await res.json();
+      const isDemo =
+        typeof transaction?.ai_raw?.notes === "string" &&
+        /demo[- ]?mode/i.test(transaction.ai_raw.notes);
       setItems((prev) =>
         prev.map((p) =>
           p.id === id
@@ -166,9 +317,15 @@ export function UploadCenter({
             : p,
         ),
       );
-      toast.success(
-        `Extracted "${transaction.vendor_name ?? "document"}" — review in queue`,
-      );
+      if (isDemo) {
+        toast.warning(
+          `Demo fallback used for "${transaction.vendor_name ?? "document"}" — Claude unavailable (check Anthropic credits)`,
+        );
+      } else {
+        toast.success(
+          `Extracted "${transaction.vendor_name ?? "document"}" — review in queue`,
+        );
+      }
     } catch (err: any) {
       setItems((prev) =>
         prev.map((p) =>
@@ -220,15 +377,121 @@ export function UploadCenter({
           <div className="absolute inset-0 -z-10 bg-gradient-radial opacity-50" />
           <UploadCloud className="mx-auto h-10 w-10 text-primary" />
           <p className="mt-3 text-base font-semibold">
-            {isDragActive ? "Drop to upload" : "Drag & drop files here"}
+            {isDragActive ? "Drop to stage" : "Drag & drop files here"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             PNG, JPG, WEBP or PDF · up to 10 MB · multiple files supported
           </p>
-          <Button type="button" variant="gradient" size="sm" className="mt-5">
-            <Sparkles className="h-3.5 w-3.5" /> Choose files & extract
+          <Button type="button" variant="outline" size="sm" className="mt-5">
+            <Plus className="h-3.5 w-3.5" /> Choose files
           </Button>
+          <p className="mt-3 text-[11px] text-muted-foreground">
+            Files won't upload until you click <b>Upload</b> below.
+          </p>
         </div>
+
+        {/* Staged files — waiting for explicit Upload click */}
+        {staged.length > 0 && (
+          <div className="rounded-xl border bg-card p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold">
+                  {staged.length} file{staged.length === 1 ? "" : "s"} ready to upload
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Review the list, then click Upload to send for AI extraction.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setStaged([])}
+                >
+                  Clear
+                </Button>
+                <Button
+                  type="button"
+                  variant="gradient"
+                  size="sm"
+                  onClick={uploadStaged}
+                >
+                  <UploadCloud className="h-3.5 w-3.5" /> Upload {staged.length} file
+                  {staged.length === 1 ? "" : "s"}
+                </Button>
+              </div>
+            </div>
+            <ul className="divide-y rounded-lg border">
+              {staged.map((f) => (
+                <li
+                  key={`${f.name}-${f.size}-${f.lastModified}`}
+                  className="flex items-center gap-3 px-3 py-2"
+                >
+                  <div className="grid h-8 w-8 place-items-center rounded-md bg-muted text-muted-foreground">
+                    {f.type.startsWith("image/") ? (
+                      <ImageIcon className="h-3.5 w-3.5" />
+                    ) : (
+                      <FileText className="h-3.5 w-3.5" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{f.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {bytesToReadable(f.size)} · {f.type || "unknown"}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => removeStaged(f)}
+                    aria-label="Remove from queue"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {items.length > 0 && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              {items.filter((i) => i.status === "done").length} extracted ·{" "}
+              {items.filter((i) => i.status === "uploading" || i.status === "extracting").length} in progress
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  // discard rows that haven't finished (best-effort UI cleanup)
+                  setItems((prev) => prev.filter((p) => p.status === "done"));
+                }}
+              >
+                Clear queue
+              </Button>
+              <Button
+                type="button"
+                variant="gradient"
+                size="sm"
+                onClick={() => {
+                  if (!companyId) {
+                    toast.error("Pick a company first");
+                    return;
+                  }
+                  openFilePicker();
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" /> Upload more
+              </Button>
+            </div>
+          </div>
+        )}
 
         <div className="space-y-3">
           <AnimatePresence>
@@ -265,17 +528,30 @@ export function UploadCenter({
                       )}
                     </p>
                     <Progress value={it.progress} className="mt-2 h-1" />
-                    {it.status === "done" && it.txId && (
-                      <Link
-                        href={`/review/${it.txId}`}
-                        className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
-                      >
-                        Review extracted data →
-                      </Link>
-                    )}
                     {it.error && (
                       <p className="mt-2 text-xs text-destructive">{it.error}</p>
                     )}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {it.status === "done" && it.txId && (
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={`/review/${it.txId}`}>
+                            <Sparkles className="h-3.5 w-3.5" /> Review extraction
+                          </Link>
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => deleteItem(it)}
+                        disabled={
+                          it.status === "uploading" ||
+                          it.status === "extracting"
+                        }
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </motion.div>
@@ -283,6 +559,90 @@ export function UploadCenter({
           </AnimatePresence>
         </div>
       </div>
+
+      <Dialog
+        open={!!duplicateAlert}
+        onOpenChange={(open) => {
+          if (!open) dismissDuplicate();
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-warning">
+              <AlertTriangle className="h-5 w-5" /> Duplicate invoice blocked
+            </DialogTitle>
+            <DialogDescription>
+              {duplicateAlert?.detail}
+            </DialogDescription>
+          </DialogHeader>
+          {duplicateAlert && (
+            <div className="space-y-3 text-sm">
+              <div className="rounded-lg border bg-muted/40 p-3">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                  This upload
+                </p>
+                <p className="font-medium">
+                  {duplicateAlert.extraction.vendor_name ?? "Unknown vendor"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Invoice #{duplicateAlert.extraction.invoice_number ?? "—"}
+                  {duplicateAlert.extraction.invoice_date &&
+                    ` · ${formatDate(duplicateAlert.extraction.invoice_date)}`}
+                  {duplicateAlert.extraction.total_amount != null &&
+                    ` · ${formatCurrency(
+                      Number(duplicateAlert.extraction.total_amount),
+                      duplicateAlert.extraction.currency ?? "INR",
+                    )}`}
+                </p>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  File: {duplicateAlert.fileName}
+                </p>
+              </div>
+              <div className="rounded-lg border border-warning/40 bg-warning/5 p-3">
+                <p className="text-xs uppercase tracking-wider text-warning">
+                  Already exists
+                </p>
+                <p className="font-medium">
+                  {duplicateAlert.duplicate.vendor_name ?? "Unknown vendor"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Invoice #{duplicateAlert.duplicate.invoice_number ?? "—"}
+                  {duplicateAlert.duplicate.invoice_date &&
+                    ` · ${formatDate(duplicateAlert.duplicate.invoice_date)}`}
+                  {duplicateAlert.duplicate.total_amount != null &&
+                    ` · ${formatCurrency(
+                      Number(duplicateAlert.duplicate.total_amount),
+                      duplicateAlert.duplicate.currency ?? "INR",
+                    )}`}
+                </p>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Uploaded {formatDate(duplicateAlert.duplicate.created_at)} ·
+                  status: {duplicateAlert.duplicate.status}
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={dismissDuplicate}
+                >
+                  OK, remove upload
+                </Button>
+                <Button
+                  asChild
+                  size="sm"
+                  variant="gradient"
+                  onClick={dismissDuplicate}
+                >
+                  <Link href={`/review/${duplicateAlert.duplicate.id}`}>
+                    Open existing
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardContent className="p-5">
@@ -338,6 +698,12 @@ function StatusPill({ status }: { status: UploadItem["status"] }) {
     return (
       <Badge variant="success">
         <CheckCircle2 className="mr-1 h-3 w-3" /> Ready
+      </Badge>
+    );
+  if (status === "duplicate")
+    return (
+      <Badge variant="warning">
+        <AlertTriangle className="mr-1 h-3 w-3" /> Duplicate — blocked
       </Badge>
     );
   return (

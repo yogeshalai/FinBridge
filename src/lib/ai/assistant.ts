@@ -1,5 +1,6 @@
 import "server-only";
-import { anthropic, CHAT_MODEL } from "./anthropic";
+import { groqChat, GroqError } from "./groq";
+import { xaiChat, XAIError } from "./xai";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -7,9 +8,9 @@ export interface ChatMessage {
 }
 
 /**
- * Lightweight RAG: we pull a slice of recent transactions/notifications/reports
- * (already scoped by Supabase RLS to the calling user) and let Claude reason
- * over a compact JSON context. Good enough for hackathon demo Q&A like:
+ * Lightweight RAG: we pull a slice of recent transactions/reports/heads
+ * (already scoped by Supabase RLS to the calling user) and let the LLM
+ * reason over a compact JSON context. Good enough for hackathon demo Q&A like:
  *   - "show unpaid invoices"
  *   - "top expenses this month"
  *   - "salary paid in April"
@@ -59,22 +60,54 @@ Rules:
 ${JSON.stringify(slim)}
 </context>`;
 
-  const messages = [
-    ...history.map((m) => ({ role: m.role, content: m.content })),
-    { role: "user" as const, content: question },
-  ];
+  const hasGroq = !!process.env.GROQ_API_KEY;
+  const hasXai = !!process.env.XAI_API_KEY;
 
-  const resp = await anthropic().messages.create({
-    model: CHAT_MODEL,
-    max_tokens: 800,
-    temperature: 0.2,
-    system,
-    messages,
-  });
+  if (!hasGroq && !hasXai) {
+    return "No chat provider configured. Set GROQ_API_KEY (https://console.groq.com/keys) or XAI_API_KEY in .env and restart.";
+  }
 
-  return resp.content
-    .filter((b: any) => b.type === "text")
-    .map((b: any) => b.text)
-    .join("\n")
-    .trim();
+  let groqErr: GroqError | Error | null = null;
+
+  if (hasGroq) {
+    try {
+      const answer = await groqChat({
+        systemPrompt: system,
+        history,
+        question,
+        maxOutputTokens: 800,
+      });
+      return answer.trim();
+    } catch (err) {
+      groqErr = err as GroqError;
+      if (!hasXai) {
+        const msg = err instanceof GroqError ? err.message : String((err as Error)?.message ?? err);
+        return `I couldn't reach Groq just now (${msg}). Check GROQ_API_KEY or add XAI_API_KEY as a fallback.`;
+      }
+    }
+  }
+
+  if (hasXai) {
+    try {
+      const answer = await xaiChat({
+        systemPrompt: system,
+        history,
+        question,
+        maxOutputTokens: 800,
+      });
+      return answer.trim();
+    } catch (xaiErr) {
+      const xaiMsg =
+        xaiErr instanceof XAIError
+          ? xaiErr.message
+          : String((xaiErr as Error)?.message ?? xaiErr);
+      if (groqErr) {
+        const groqMsg = groqErr instanceof GroqError ? groqErr.message : String(groqErr.message);
+        return `Both providers are unavailable. Groq: ${groqMsg}. xAI fallback: ${xaiMsg}.`;
+      }
+      return `xAI is unavailable: ${xaiMsg}.`;
+    }
+  }
+
+  return "Chat is unavailable right now.";
 }

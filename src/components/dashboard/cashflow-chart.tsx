@@ -72,7 +72,10 @@ export function CashflowChart({ data }: { data: Tx[] }) {
             border: "1px solid hsl(var(--border))",
             borderRadius: 8,
             fontSize: 12,
+            color: "hsl(var(--popover-foreground))",
           }}
+          itemStyle={{ color: "hsl(var(--popover-foreground))" }}
+          labelStyle={{ color: "hsl(var(--popover-foreground))" }}
           formatter={(v: any) => formatCurrency(Number(v))}
         />
         <Area

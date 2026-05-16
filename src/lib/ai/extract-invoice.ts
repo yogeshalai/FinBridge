@@ -1,6 +1,21 @@
 import "server-only";
-import { anthropic, VISION_MODEL } from "./anthropic";
+import { groqVision } from "./groq";
+import { xaiVision } from "./xai";
+import { hfVision } from "./huggingface";
+import { getDemoExtraction } from "./demo-extraction";
 import type { AIExtractionResult } from "@/lib/types";
+
+function isRateLimit(err: any) {
+  return err?.status === 429;
+}
+function isAuth(err: any) {
+  return err?.status === 401 || err?.status === 403;
+}
+
+function isDemoModeOn() {
+  const v = process.env.FINBRIDGE_DEMO_MODE;
+  return v === "1" || v === "true" || v === "on";
+}
 
 const SYSTEM_PROMPT = `You are FinBridge's invoice extraction engine. You convert images and PDFs of Indian financial documents (tax invoices, receipts, salary registers, bank statements) into clean, structured JSON used to create accounting transactions.
 
@@ -37,12 +52,6 @@ Return shape:
 
 const USER_PROMPT = `Extract this document into the FinBridge JSON schema. Be precise. If the document is not a financial document at all, return {"confidence": 0, "notes": "Not a financial document"}.`;
 
-export interface ExtractInput {
-  /** base64 (no data: prefix) */
-  base64: string;
-  mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "application/pdf";
-}
-
 export class ExtractionError extends Error {
   status: number;
   detail?: string;
@@ -54,97 +63,177 @@ export class ExtractionError extends Error {
   }
 }
 
-// Fallback chain — if the configured model isn't available on the user's
-// account we transparently retry with the next one.
-const MODEL_FALLBACKS = [
-  VISION_MODEL,
-  "claude-sonnet-4-6",
-  "claude-haiku-4-5-20251001",
-  "claude-3-5-sonnet-20241022",
-];
+export interface ExtractInput {
+  /** base64 (no data: prefix) */
+  base64: string;
+  mediaType:
+    | "image/png"
+    | "image/jpeg"
+    | "image/webp"
+    | "image/gif"
+    | "application/pdf";
+  /** optional original filename, used by demo-mode fixtures */
+  filename?: string;
+}
 
+interface VisionProvider {
+  name: string;
+  enabled: boolean;
+  /** Set true if this provider can't handle PDFs. */
+  imagesOnly?: boolean;
+  call: (i: ExtractInput) => Promise<string>;
+}
+
+/**
+ * Vision extraction with a provider chain. Each provider is tried in
+ * order; the first successful response wins. Auth errors skip a
+ * provider quietly; rate-limits (429) move on to the next; everything
+ * else also moves on — only after all providers are exhausted do we
+ * decide between (a) surfacing a clean error and (b) the demo fallback.
+ */
 export async function extractInvoice(
   input: ExtractInput,
 ): Promise<AIExtractionResult> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    throw new ExtractionError(
-      "ANTHROPIC_API_KEY is not configured. Add it to your .env file and restart.",
-      500,
-    );
+  if (isDemoModeOn()) {
+    console.warn("[extractInvoice] FINBRIDGE_DEMO_MODE=1 → demo fixtures.");
+    return getDemoExtraction(input.filename);
   }
 
-  const client = anthropic();
-
-  const isPdf = input.mediaType === "application/pdf";
-  const content: any[] = [
-    isPdf
-      ? {
-          type: "document",
-          source: {
-            type: "base64",
-            media_type: "application/pdf",
-            data: input.base64,
-          },
-        }
-      : {
-          type: "image",
-          source: {
-            type: "base64",
-            media_type: input.mediaType,
-            data: input.base64,
-          },
-        },
-    { type: "text", text: USER_PROMPT },
+  const providers: VisionProvider[] = [
+    {
+      name: "xAI Grok",
+      enabled: !!process.env.XAI_API_KEY,
+      imagesOnly: true,
+      call: (i) =>
+        xaiVision({
+          base64: i.base64,
+          mediaType: i.mediaType as any,
+          systemPrompt: SYSTEM_PROMPT,
+          userPrompt: USER_PROMPT,
+        }),
+    },
+    {
+      name: "Groq Llama",
+      enabled: !!process.env.GROQ_API_KEY,
+      imagesOnly: true,
+      call: (i) =>
+        groqVision({
+          base64: i.base64,
+          mediaType: i.mediaType as any,
+          systemPrompt: SYSTEM_PROMPT,
+          userPrompt: USER_PROMPT,
+        }),
+    },
+    {
+      name: "HuggingFace",
+      enabled: !!(process.env.HF_TOKEN ?? process.env.HUGGINGFACE_TOKEN),
+      imagesOnly: true,
+      call: (i) =>
+        hfVision({
+          base64: i.base64,
+          mediaType: i.mediaType as any,
+          systemPrompt: SYSTEM_PROMPT,
+          userPrompt: USER_PROMPT,
+        }),
+    },
   ];
 
-  let lastErr: any;
-  const tried = new Set<string>();
-  for (const model of MODEL_FALLBACKS) {
-    if (tried.has(model)) continue;
-    tried.add(model);
+  const active = providers.filter((p) => p.enabled);
+
+  if (active.length === 0) {
+    console.warn(
+      "[extractInvoice] No vision provider keys set " +
+        "(XAI_API_KEY / GROQ_API_KEY / HF_TOKEN). " +
+        "Returning demo fixtures.",
+    );
+    return {
+      ...getDemoExtraction(input.filename),
+      notes:
+        "No vision provider configured — set at least one of XAI_API_KEY, GROQ_API_KEY, HF_TOKEN in .env and restart.",
+    };
+  }
+
+  const bytes = Math.round((input.base64.length * 3) / 4);
+  const fileTag = input.filename ?? "(inline)";
+  const errors: Array<{ name: string; err: any }> = [];
+
+  for (const p of active) {
+    if (p.imagesOnly && input.mediaType === "application/pdf") {
+      console.log(`[extractInvoice] Skipping ${p.name} (PDF not supported)`);
+      continue;
+    }
+    console.log(
+      `[extractInvoice] Trying ${p.name} (${input.mediaType}, ${bytes}B, ${fileTag})…`,
+    );
     try {
-      const resp = await client.messages.create({
-        model,
-        max_tokens: 2048,
-        temperature: 0,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content }],
-      });
-
-      const text =
-        resp.content
-          .filter((b: any) => b.type === "text")
-          .map((b: any) => b.text)
-          .join("\n")
-          .trim() ?? "";
-
-      return parseJSON(text);
-    } catch (err: any) {
-      lastErr = err;
-      const msg = String(err?.message ?? err);
-      // Only retry on model-not-found / not-supported style errors.
-      const retryable =
-        /model/i.test(msg) &&
-        /(not.found|invalid|unsupported|does not exist)/i.test(msg);
-      console.error(
-        `[extractInvoice] model=${model} failed:`,
-        err?.status,
-        msg,
+      const text = await p.call(input);
+      const parsed = parseJSON(text);
+      console.log(
+        `[extractInvoice] ${p.name} → vendor="${parsed.vendor_name ?? "?"}" total=${parsed.total_amount ?? "?"} conf=${parsed.confidence ?? 0}`,
       );
-      if (!retryable) break;
+      return parsed;
+    } catch (err: any) {
+      errors.push({ name: p.name, err });
+      console.warn(
+        `[extractInvoice] ${p.name} failed (${err?.status ?? "?"}): ${err?.message ?? err}`,
+      );
+      // Try the next provider for any error.
     }
   }
 
-  // Surface a concise, actionable error to the API route.
-  const status = lastErr?.status ?? 500;
-  const baseMsg =
-    lastErr?.error?.error?.message ??
-    lastErr?.message ??
-    "Unknown Anthropic SDK error";
+  // ---- All providers failed: decide how to surface ----
+  const rateLimited = errors.filter((e) => isRateLimit(e.err)).map((e) => e.name);
+  const authFailed = errors.filter((e) => isAuth(e.err)).map((e) => e.name);
+  const otherFailed = errors
+    .filter((e) => !isRateLimit(e.err) && !isAuth(e.err))
+    .map((e) => `${e.name}(${e.err?.status ?? "?"})`);
+  const notConfigured = providers
+    .filter((p) => !p.enabled)
+    .map((p) => p.name);
+  const skipped = active
+    .filter((p) => p.imagesOnly && input.mediaType === "application/pdf")
+    .map((p) => p.name);
+
+  const lines: string[] = [];
+  if (rateLimited.length)
+    lines.push(`rate-limited: ${rateLimited.join(", ")}`);
+  if (authFailed.length)
+    lines.push(`auth failed: ${authFailed.join(", ")}`);
+  if (otherFailed.length)
+    lines.push(`other errors: ${otherFailed.join(", ")}`);
+  if (notConfigured.length)
+    lines.push(`not configured: ${notConfigured.join(", ")}`);
+  if (skipped.length)
+    lines.push(`skipped (no PDF support): ${skipped.join(", ")}`);
+
+  const summary = lines.join(" · ");
+  console.warn(`[extractInvoice] all providers failed — ${summary}`);
+
+  if (rateLimited.length) {
+    throw new ExtractionError(
+      `All configured vision providers failed. ${summary}. ` +
+        "Wait ~60s, or add another key " +
+        "(XAI_API_KEY / GROQ_API_KEY / HF_TOKEN) to .env and restart.",
+      429,
+    );
+  }
+
+  if (errors.length > 0 && authFailed.length === errors.length) {
+    return {
+      ...getDemoExtraction(input.filename),
+      notes:
+        `Demo fallback — every configured key returned auth error (${summary}). ` +
+        "Verify prefixes: xAI=xai-…, Groq=gsk_…, HF=hf_….",
+      confidence: 0.6,
+    };
+  }
+
+  const first = errors[0]?.err;
+  const status = first?.status ?? 500;
+  const baseMsg = first?.message ?? "All vision providers failed";
   throw new ExtractionError(
-    `Claude Vision call failed (${status}): ${baseMsg}`,
+    `Vision extraction failed (${status}): ${baseMsg}. ${summary}`,
     typeof status === "number" ? status : 500,
-    typeof lastErr === "object" ? JSON.stringify(lastErr?.error ?? {}) : undefined,
   );
 }
 
@@ -163,9 +252,9 @@ function parseJSON(raw: string): AIExtractionResult {
   for (const c of candidates) {
     try {
       const obj = JSON.parse(c);
-      // Coerce numbers
       ["subtotal", "tax_amount", "total_amount", "confidence"].forEach((k) => {
-        if (typeof obj[k] === "string") obj[k] = Number(obj[k].replace(/[,₹$]/g, ""));
+        if (typeof obj[k] === "string")
+          obj[k] = Number(obj[k].replace(/[,₹$]/g, ""));
       });
       if (typeof obj.confidence !== "number") obj.confidence = 0.5;
       return obj as AIExtractionResult;

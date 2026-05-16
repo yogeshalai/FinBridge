@@ -29,7 +29,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["platform_admin","firm_admin","accountant","company_admin","uploader"] },
-  { label: "Upload Center", href: "/upload", icon: Upload, roles: ["company_admin","uploader","firm_admin"] },
+  { label: "Upload Invoice", href: "/upload", icon: Upload, roles: ["company_admin","uploader","firm_admin"] },
   { label: "Transactions", href: "/transactions", icon: Receipt, roles: ["firm_admin","accountant","company_admin","uploader"] },
   { label: "Review Queue", href: "/review", icon: ClipboardCheck, roles: ["firm_admin","accountant"] },
   { label: "Reports", href: "/reports", icon: FileBarChart2, roles: ["firm_admin","accountant","company_admin","uploader"] },

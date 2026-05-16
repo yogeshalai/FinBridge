@@ -36,39 +36,44 @@ export function CategoryDonut({ data }: { data: any[] }) {
   }
 
   return (
-    <div className="relative">
-      <ResponsiveContainer width="100%" height={220}>
-        <PieChart>
-          <Pie
-            data={series}
-            innerRadius={60}
-            outerRadius={88}
-            paddingAngle={2}
-            dataKey="value"
-            stroke="hsl(var(--background))"
-            strokeWidth={2}
-          >
-            {series.map((_, i) => (
-              <Cell key={i} fill={COLORS[i % COLORS.length]} />
-            ))}
-          </Pie>
-          <Tooltip
-            contentStyle={{
-              background: "hsl(var(--popover))",
-              border: "1px solid hsl(var(--border))",
-              borderRadius: 8,
-              fontSize: 12,
-            }}
-            formatter={(v: any) => formatCurrency(Number(v))}
-          />
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="absolute inset-0 grid place-items-center pointer-events-none">
-        <div className="text-center">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-            Total
-          </p>
-          <p className="text-lg font-bold">{formatCurrency(total)}</p>
+    <div>
+      <div className="relative h-[220px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={series}
+              innerRadius={60}
+              outerRadius={88}
+              paddingAngle={2}
+              dataKey="value"
+              stroke="hsl(var(--background))"
+              strokeWidth={2}
+            >
+              {series.map((_, i) => (
+                <Cell key={i} fill={COLORS[i % COLORS.length]} />
+              ))}
+            </Pie>
+            <Tooltip
+              contentStyle={{
+                background: "hsl(var(--popover))",
+                border: "1px solid hsl(var(--border))",
+                borderRadius: 8,
+                fontSize: 12,
+                color: "hsl(var(--popover-foreground))",
+              }}
+              itemStyle={{ color: "hsl(var(--popover-foreground))" }}
+              labelStyle={{ color: "hsl(var(--popover-foreground))" }}
+              formatter={(v: any) => formatCurrency(Number(v))}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 grid place-items-center">
+          <div className="text-center">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Total
+            </p>
+            <p className="text-lg font-bold">{formatCurrency(total)}</p>
+          </div>
         </div>
       </div>
       <div className="mt-3 space-y-1.5">

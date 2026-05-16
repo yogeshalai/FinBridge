@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { UploadCenter } from "@/components/upload/upload-center";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export const metadata = { title: "Upload Center · FinBridge" };
+export const metadata = { title: "Upload Invoice · FinBridge" };
 
 export default async function UploadPage() {
   const { profile } = await requireAuth();
@@ -37,7 +37,7 @@ export default async function UploadPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Upload center</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Upload Invoice</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Drop in invoices, salary registers, bank statements or receipts.
           Claude Vision will extract them in seconds.

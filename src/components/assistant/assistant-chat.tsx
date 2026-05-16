@@ -73,8 +73,8 @@ export function AssistantChat({ userName }: { userName: string }) {
 
   return (
     <div className="grid h-full gap-6 lg:grid-cols-4">
-      <Card className="lg:col-span-3 flex h-[calc(100vh-9rem)] flex-col">
-        <CardHeader className="border-b">
+      <Card className="lg:col-span-3 flex h-[calc(100vh-9rem)] flex-col overflow-hidden">
+        <CardHeader className="border-b shrink-0">
           <CardTitle className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
             FinBridge Assistant
@@ -83,8 +83,8 @@ export function AssistantChat({ userName }: { userName: string }) {
             Powered by Claude · grounded in your real transactions
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-1 flex-col p-0">
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-4">
+        <CardContent className="flex flex-1 min-h-0 flex-col p-0">
+          <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
             {msgs.map((m, i) => (
               <motion.div
                 key={i}
@@ -115,7 +115,7 @@ export function AssistantChat({ userName }: { userName: string }) {
             )}
           </div>
           <form
-            className="border-t bg-background/60 p-3"
+            className="shrink-0 border-t bg-background/60 p-3"
             onSubmit={(e) => {
               e.preventDefault();
               send();

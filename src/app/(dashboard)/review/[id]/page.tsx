@@ -1,6 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { requireAuth } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -13,7 +11,12 @@ export default async function ReviewDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAuth();
+  const { profile } = await requireAuth();
+  const canReview =
+    profile.role === "accountant" ||
+    profile.role === "firm_admin" ||
+    profile.role === "platform_admin";
+  const currentUserId = profile.id;
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
   const admin = createSupabaseAdminClient();
@@ -61,11 +64,11 @@ export default async function ReviewDetailPage({
     .order("created_at", { ascending: false })
     .limit(20);
 
+  const backHref = canReview ? "/review" : "/transactions";
+  const backLabel = canReview ? "Back to review queue" : "Back to transactions";
+
   return (
     <div className="space-y-6">
-      <Link href="/review" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeft className="h-4 w-4" /> Back to review queue
-      </Link>
       <ReviewDetail
         transaction={tx}
         documentUrl={documentUrl}
@@ -73,6 +76,11 @@ export default async function ReviewDetailPage({
         heads={heads ?? []}
         subHeads={subHeads ?? []}
         audit={audit ?? []}
+        canReview={canReview}
+        currentUserId={currentUserId}
+        currentUserRole={profile.role}
+        backHref={backHref}
+        backLabel={backLabel}
       />
     </div>
   );

@@ -90,7 +90,11 @@ export async function POST(req: Request) {
   // Run Claude Vision (wrapped — surface model/API failures to the client)
   let extraction;
   try {
-    extraction = await extractInvoice({ base64, mediaType });
+    extraction = await extractInvoice({
+      base64,
+      mediaType,
+      filename: docRow?.file_name,
+    });
   } catch (err: any) {
     console.error("[/api/extract] extractInvoice failed:", err);
     if (err instanceof ExtractionError) {
@@ -103,6 +107,57 @@ export async function POST(req: Request) {
       { error: err?.message ?? "Claude extraction failed" },
       { status: 500 },
     );
+  }
+
+  // Duplicate guard — block before insert if another transaction in the same
+  // company already uses this invoice number (mirrors the DB trigger's logic
+  // of company_id + invoice_number + vendor_name, case-insensitive on vendor).
+  if (
+    (type === "invoice_purchase" || type === "invoice_sales") &&
+    extraction.invoice_number
+  ) {
+    const invNo = extraction.invoice_number.trim();
+    const { data: candidates } = await admin
+      .from("transactions")
+      .select(
+        "id, vendor_name, invoice_number, invoice_date, total_amount, currency, status, created_at",
+      )
+      .eq("company_id", companyId)
+      .eq("invoice_number", invNo)
+      .limit(5);
+
+    const vendor = (extraction.vendor_name ?? "").trim().toLowerCase();
+    const dup = (candidates ?? []).find((c) => {
+      if (!vendor) return true;
+      return (c.vendor_name ?? "").trim().toLowerCase() === vendor;
+    });
+
+    if (dup) {
+      // Best-effort cleanup of the just-uploaded file + document row so the
+      // user can retry with a different document without clutter.
+      if (documentId && docRow) {
+        await admin.storage
+          .from(docRow.storage_bucket)
+          .remove([docRow.storage_path])
+          .catch(() => {});
+        await admin.from("documents").delete().eq("id", documentId);
+      }
+      return NextResponse.json(
+        {
+          error: "Duplicate invoice",
+          detail: `Invoice ${invNo} from ${extraction.vendor_name ?? "this vendor"} already exists.`,
+          duplicate: dup,
+          extraction: {
+            vendor_name: extraction.vendor_name ?? null,
+            invoice_number: extraction.invoice_number ?? null,
+            invoice_date: extraction.invoice_date ?? null,
+            total_amount: extraction.total_amount ?? null,
+            currency: extraction.currency ?? "INR",
+          },
+        },
+        { status: 409 },
+      );
+    }
   }
 
   // Persist a transaction in ai_processed state
