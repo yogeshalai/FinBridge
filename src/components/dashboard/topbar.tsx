@@ -21,6 +21,7 @@ import { initials } from "@/lib/utils";
 import { ROLE_LABEL } from "@/lib/roles";
 import type { Profile } from "@/lib/types";
 import { NotificationBell } from "./notification-bell";
+import { MobileSidebar } from "./sidebar";
 
 export function Topbar({ profile }: { profile: Profile }) {
   const router = useRouter();
@@ -65,6 +66,7 @@ export function Topbar({ profile }: { profile: Profile }) {
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur md:px-6">
+      <MobileSidebar role={profile.role} />
       <form
         className="relative max-w-md flex-1"
         onSubmit={(e) => {

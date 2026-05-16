@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -14,6 +16,8 @@ import {
   Settings,
   Bot,
   Receipt,
+  Menu,
+  X,
 } from "lucide-react";
 import type { AppRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -41,13 +45,24 @@ const NAV: NavItem[] = [
   { label: "Settings", href: "/settings", icon: Settings, roles: ["platform_admin","firm_admin","company_admin"] },
 ];
 
-export function Sidebar({ role }: { role: AppRole }) {
+function SidebarNav({
+  role,
+  onNavigate,
+}: {
+  role: AppRole;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const { navigateTo, pendingHref } = useNavigation();
   const items = NAV.filter((i) => i.roles.includes(role));
 
+  function go(href: string) {
+    navigateTo(href);
+    onNavigate?.();
+  }
+
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-background/95 backdrop-blur md:flex">
+    <>
       <div className="flex h-16 items-center gap-2 border-b px-5">
         <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-primary via-fuchsia-500 to-cyan-500">
           <Sparkles className="h-4 w-4 text-white" />
@@ -57,7 +72,7 @@ export function Sidebar({ role }: { role: AppRole }) {
           prefetch
           onClick={(e) => {
             e.preventDefault();
-            navigateTo("/dashboard");
+            go("/dashboard");
           }}
           className="text-base font-semibold tracking-tight"
         >
@@ -76,7 +91,7 @@ export function Sidebar({ role }: { role: AppRole }) {
               prefetch
               onClick={(e) => {
                 e.preventDefault();
-                navigateTo(item.href);
+                go(item.href);
               }}
               className={cn(
                 "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
@@ -108,7 +123,7 @@ export function Sidebar({ role }: { role: AppRole }) {
             prefetch
             onClick={(e) => {
               e.preventDefault();
-              navigateTo("/assistant");
+              go("/assistant");
             }}
             className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
@@ -116,6 +131,102 @@ export function Sidebar({ role }: { role: AppRole }) {
           </Link>
         </div>
       </div>
+    </>
+  );
+}
+
+export function Sidebar({ role }: { role: AppRole }) {
+  return (
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-background/95 backdrop-blur md:flex">
+      <SidebarNav role={role} />
     </aside>
+  );
+}
+
+export function MobileSidebar({ role }: { role: AppRole }) {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Close drawer whenever the route changes (covers back/forward + nav clicks).
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // Close on Escape.
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Lock body scroll while open.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  // The drawer is portalled to <body> so it escapes the topbar's
+  // `backdrop-filter` containing block — otherwise `position: fixed; inset-y-0`
+  // would be sized to the 64px topbar instead of the viewport.
+  const drawer = mounted
+    ? createPortal(
+        <div className="md:hidden">
+          <div
+            onClick={() => setOpen(false)}
+            className={cn(
+              "fixed inset-0 z-[60] bg-background/70 backdrop-blur-sm transition-opacity",
+              open ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+            aria-hidden={!open}
+          />
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Main navigation"
+            className={cn(
+              "fixed inset-y-0 left-0 z-[70] flex h-screen w-72 max-w-[85%] flex-col border-r bg-background shadow-xl transition-transform duration-300 ease-out",
+              open ? "translate-x-0" : "-translate-x-full",
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close menu"
+              className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <SidebarNav role={role} onNavigate={() => setOpen(false)} />
+          </aside>
+        </div>,
+        document.body,
+      )
+    : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Open menu"
+        aria-expanded={open}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
+      >
+        <Menu className="h-4 w-4" />
+      </button>
+      {drawer}
+    </>
   );
 }

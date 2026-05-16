@@ -1,48 +1,59 @@
 # FinBridge — AI-powered Multi-Tenant Financial Data Exchange
 
-> Built for the **FinBridge Hackathon**. A modern SaaS platform that connects
-> mid-sized businesses with their accounting firms — and lets Claude do the
-> heavy lifting on data entry.
+> Built for the **FinBridge Hackathon**. A modern SaaS that connects mid-sized
+> businesses with their accounting firms — and lets Claude do the heavy
+> lifting on data entry, review and reporting.
 
 ![architecture](./docs/architecture.svg)
 
-## What it does
+---
 
-1. **Companies upload** financial documents (invoices, payment receipts,
-   salary registers, bank statements).
-2. **Claude Vision** extracts each document into structured JSON: vendor,
-   GSTIN, invoice number, dates, line items, taxes, totals, smart category,
-   and a confidence score.
-3. **Accountants review** the extraction in a side-by-side UI, fix any field
-   in one click, then approve or reject.
-4. **MIS reports** are published back to the company; dashboards show cash
-   flow, top categories, approval rate, and pending work.
-5. **AI Finance Assistant** answers questions like "show unpaid invoices" or
-   "top expenses this month" — grounded in the user's real (RLS-scoped) data.
+## ✨ What it does
 
-## Tech stack
+1. **Companies upload** financial documents — invoices, payment receipts,
+   salary registers, bank statements.
+2. **Claude Vision (Opus 4.7)** extracts each document into structured JSON:
+   vendor, GSTIN, invoice #, dates, line items, taxes, totals, smart
+   category, and a confidence score.
+3. **Accountants review** the extraction in a side-by-side UI, fix any
+   field in one click, then approve or reject.
+4. **MIS reports** are published back to the company; dashboards show
+   cash flow, top categories, approval rate, and pending work.
+5. **AI Finance Assistant (Sonnet 4.6)** answers questions like
+   *"show unpaid invoices"* or *"top expenses this month"* — grounded in
+   the user's real, RLS-scoped data.
 
-| Layer        | Tech                                                                 |
-| ------------ | -------------------------------------------------------------------- |
+---
+
+## 🧱 Tech stack
+
+| Layer        | Tech |
+| ------------ | ---- |
 | Frontend     | **Next.js 15** (App Router, RSC) · TypeScript · Tailwind · shadcn/ui · Framer Motion · Recharts · React Query |
-| Auth & DB    | **Supabase** (Postgres, Auth, Storage, Realtime, **Row-Level Security**)         |
-| AI           | **Claude Opus 4.7** (Vision) + **Claude Sonnet 4.6** (Assistant), via the official Anthropic SDK |
-| Hosting      | Vercel-ready                                                         |
+| Auth & DB    | **Supabase** — Postgres, Auth, Storage, Realtime, **Row-Level Security** |
+| AI           | **Claude Opus 4.7** (Vision) + **Claude Sonnet 4.6** (Assistant) via the official Anthropic SDK |
+| Delivery     | **PWA-ready** shell (installable, offline-capable) · Vercel-ready hosting · middleware-refreshed sessions |
 
-## Roles & multi-tenancy
+---
 
-| Role             | Can do                                                                 |
-| ---------------- | ---------------------------------------------------------------------- |
-| `platform_admin` | Onboard accounting firms; see everything                                |
-| `firm_admin`     | Manage accountants; onboard client companies; configure payment heads   |
-| `accountant`     | Review & approve transactions; publish MIS reports                      |
-| `company_admin`  | Upload financials; invite uploaders; view reports & dashboards          |
-| `uploader`       | Upload documents only                                                   |
+## 👥 Roles & multi-tenancy
 
-Tenant isolation is enforced **at the database** by Postgres RLS — see
-[supabase/rls.sql](./supabase/rls.sql).
+| Role             | Can do |
+| ---------------- | ------ |
+| `platform_admin` | Onboard accounting firms; sees everything. |
+| `firm_admin`     | Manage accountants; onboard client companies; configure payment heads. |
+| `accountant`     | Review & approve transactions; publish MIS reports. |
+| `company_admin`  | Upload financials; invite uploaders; view reports & dashboards. |
+| `uploader`       | Upload documents only. |
 
-## Project structure
+Tenant isolation is enforced **at the database** by Postgres Row-Level
+Security — see [supabase/rls.sql](./supabase/rls.sql). The same
+`can_access_company()` helper backs both data and storage policies, so a
+forgotten `WHERE` clause cannot leak data across firms.
+
+---
+
+## 📁 Project structure
 
 ```
 finbridge/
@@ -70,6 +81,7 @@ finbridge/
 │   │   ├── dashboard/                    # Sidebar, topbar, charts, KPIs
 │   │   ├── upload/                       # Dropzone + extraction pipeline
 │   │   ├── review/                       # Editable extraction form
+│   │   ├── transactions/, audit/         # MIS, audit, transactions UI
 │   │   ├── reports/, companies/, firms/
 │   │   └── assistant/                    # Chat UI
 │   ├── lib/
@@ -84,17 +96,24 @@ finbridge/
 │   ├── storage.sql                       # Buckets + storage policies
 │   └── seed.sql                          # Demo firms, companies, transactions
 ├── scripts/seed.ts                       # Creates demo auth users
-├── docs/architecture.svg                 # System diagram
+├── docs/                                 # Architecture, setup, deck
 └── README.md
 ```
 
-## Getting started
+---
+
+## 🚀 Getting started
 
 ### 1. Prereqs
 
 - Node 20+ and npm
 - A Supabase project (free tier is fine)
-- An Anthropic API key
+- An **Anthropic API key**
+
+> 🔑 **Need an Anthropic API key for the demo?**
+> Ping me personally — **[YogeshAlai@rezolve.com](mailto:YogeshAlai@rezolve.com)** — and I'll share a working key
+> for evaluation. Please don't commit the key, don't share it further, and
+> use it only against the demo accounts listed below.
 
 ### 2. Install
 
@@ -107,7 +126,7 @@ cp .env.example .env
 
 Fill in `.env`:
 
-```
+```env
 NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
@@ -138,9 +157,11 @@ accounts and wire them to firms/companies).
 npm run dev
 ```
 
-Visit http://localhost:3000.
+Visit <http://localhost:3000>.
 
-### Demo accounts
+---
+
+## 🧪 Demo accounts
 
 All passwords are `Demo@12345`.
 
@@ -152,17 +173,21 @@ All passwords are `Demo@12345`.
 | admin@acme.demo              | Company admin  |
 | uploader@acme.demo           | Uploader       |
 
-## Demo flow (2 minutes)
+---
+
+## 🎬 Demo flow (2 minutes)
 
 1. Sign in as `uploader@acme.demo`.
 2. Go to **Upload Center**, drop a sample invoice (PDF or image).
 3. Watch Claude extract vendor / GSTIN / line items / totals.
-4. Open the auto-generated transaction in the Review queue.
+4. Open the auto-generated transaction in the review queue.
 5. Sign in as `reviewer@summitca.demo` (in another browser).
 6. Approve the transaction — watch the realtime notification reach the uploader.
 7. Go to **Assistant**, ask: *"show me top expenses this month"*.
 
-## AI extraction prompt
+---
+
+## 🤖 AI extraction prompt
 
 See [src/lib/ai/extract-invoice.ts](./src/lib/ai/extract-invoice.ts). It:
 
@@ -173,21 +198,46 @@ See [src/lib/ai/extract-invoice.ts](./src/lib/ai/extract-invoice.ts). It:
   Office Expenses, Subscriptions, Raw Materials, Logistics, Other).
 - Returns a `confidence` score we surface in the review UI.
 
-## Security
+---
+
+## 🔐 Security
 
 - Supabase RLS scopes every row by tenant (`firms` → `companies` → `users`).
-- Storage objects live under a `<company_id>/...` path; the storage policies
+- Storage objects live under a `<company_id>/...` path; storage policies
   re-use the same `can_access_company()` helper as the data RLS.
-- The service-role key is only used inside server routes (`src/lib/supabase/admin.ts`).
+- The service-role key is only used inside server routes
+  (`src/lib/supabase/admin.ts`).
 - The middleware refreshes Supabase sessions and gates non-public paths.
+- The Anthropic API key never leaves the server — all Claude calls run from
+  `/api/extract` and `/api/assistant` route handlers.
 
-## What we'd build next
+---
 
-- Native mobile capture (camera → upload) for company users on the go
-- Vector embeddings for richer assistant retrieval (Supabase pgvector)
-- Direct integrations with Zoho Books / Tally / QuickBooks
-- Auto-categorisation feedback loop (accountants' corrections fine-tune categories per firm)
-- Multi-currency, multi-org consolidation views
+## 🛣️ What we'd build next
+
+- **Installable PWA** — add-to-home-screen, offline upload queue, push
+  notifications, app-like UX on iOS & Android (no app store needed).
+- **Mobile camera capture** — scan an invoice on the road, auto-crop, ship
+  straight to extraction.
+- **Vector embeddings** — Supabase `pgvector` for richer assistant retrieval
+  across a company's full history.
+- **Direct integrations** — push approved entries to Zoho Books, Tally and
+  QuickBooks from the review screen.
+- **Auto-categorisation feedback loop** — accountants' corrections fine-tune
+  category vocab and field priors per firm.
+- **Multi-currency, multi-org consolidation** views for groups with several
+  entities.
+- **Audit-grade signed trail** — immutable, signed audit logs exportable for
+  statutory audits.
+- **WhatsApp / GST e-invoice** — drop invoices via a WhatsApp bot; auto-fetch
+  GST e-invoice JSON when an IRN exists.
+
+---
+
+## 📬 Contact
+
+Questions, demo credentials, an Anthropic API key, or just curious about
+how it's built? Ping me — **[YogeshAlai@rezolve.com](mailto:YogeshAlai@rezolve.com)**.
 
 ---
 

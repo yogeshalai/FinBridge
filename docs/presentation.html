@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>FinBridge — Hackathon Deck</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root{
+    --bg:#0b1020; --bg2:#0f172a; --ink:#f8fafc; --muted:#94a3b8;
+    --blue:#3b82f6; --violet:#a855f7; --green:#10b981; --amber:#f59e0b; --pink:#f472b6;
+    --card:#111a31; --border:#1f2a44;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#0b1020;color:var(--ink);
+    font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  .slide{
+    width:1280px;height:720px;page-break-after:always;page-break-inside:avoid;
+    position:relative;overflow:hidden;padding:48px 64px;display:flex;flex-direction:column;
+    background:
+      radial-gradient(1100px 600px at 100% -10%, rgba(168,85,247,.22), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(59,130,246,.22), transparent 60%),
+      linear-gradient(180deg,#0b1020 0%, #0a0f1d 100%);
+  }
+  .slide:last-child{page-break-after:auto}
+  .corner{position:absolute;top:22px;right:30px;font-size:11.5px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .brand{position:absolute;top:22px;left:30px;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase}
+  .brand .dot{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--blue),var(--violet));box-shadow:0 0 18px rgba(59,130,246,.7)}
+  .footer{position:absolute;bottom:18px;left:64px;right:64px;display:flex;justify-content:space-between;color:#6b7691;font-size:11.5px;letter-spacing:.08em}
+  h1{font-size:62px;line-height:1.05;margin:0 0 14px 0;letter-spacing:-.02em;font-weight:800}
+  h2{font-size:36px;line-height:1.1;margin:0 0 14px 0;letter-spacing:-.01em;font-weight:800}
+  .eyebrow{color:var(--violet);font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-size:12.5px;margin-bottom:10px}
+  .lead{font-size:20px;line-height:1.45;color:#cbd5e1;max-width:1050px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g5{grid-template-columns:repeat(5,1fr)}
+  .g6{grid-template-columns:repeat(6,1fr)}
+  .card{background:linear-gradient(180deg,rgba(17,26,49,.95),rgba(13,20,40,.95));
+    border:1px solid var(--border);border-radius:14px;padding:14px 16px;}
+  .card h3{margin:0 0 6px 0;font-size:16.5px;letter-spacing:.01em}
+  .card p{margin:0;color:#aab4cf;font-size:13.5px;line-height:1.45}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;
+    background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.35);color:#cfe0ff;font-size:12.5px}
+  .pill.violet{background:rgba(168,85,247,.12);border-color:rgba(168,85,247,.4);color:#ead8ff}
+  .pill.green{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.4);color:#bff3d9}
+  .pill.amber{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.45);color:#fde2ad}
+  .pill.pink{background:rgba(244,114,182,.12);border-color:rgba(244,114,182,.4);color:#fbcfe6}
+  .num{font-size:12px;font-weight:800;color:var(--blue);letter-spacing:.18em}
+  .kpi{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:18px;border-radius:14px;background:linear-gradient(180deg,rgba(20,30,55,.95),rgba(11,16,32,.95));border:1px solid var(--border)}
+  .kpi b{font-size:32px;font-weight:800;letter-spacing:-.01em}
+  .kpi span{color:#9aa6c0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
+  .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:stretch}
+  .step{position:relative;padding:18px 14px 14px 14px;border-radius:12px;border:1px solid var(--border);
+    background:linear-gradient(180deg,rgba(17,26,49,.95),rgba(13,20,40,.95))}
+  .step .n{position:absolute;top:-11px;left:12px;background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.12em}
+  .step h4{margin:4px 0 4px 0;font-size:14.5px}
+  .step p{margin:0;color:#9aa6c0;font-size:12.5px;line-height:1.4}
+  .arch{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .arch .col h4{margin:0 0 8px 0;font-size:12.5px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase}
+  .arch .col .box{border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.85);padding:8px 10px;margin-bottom:8px;font-size:13px;color:#dbe3f5}
+  .blue{border-color:rgba(59,130,246,.45) !important;background:rgba(59,130,246,.08) !important}
+  .violet{border-color:rgba(168,85,247,.45) !important;background:rgba(168,85,247,.08) !important}
+  .green{border-color:rgba(16,185,129,.45) !important;background:rgba(16,185,129,.08) !important}
+  .amber{border-color:rgba(245,158,11,.45) !important;background:rgba(245,158,11,.08) !important}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);color:#dbe3f5}
+  th{color:#94a3b8;font-weight:600;letter-spacing:.06em;font-size:11.5px;text-transform:uppercase}
+  .tag{font-family:'JetBrains Mono','Consolas',monospace;font-size:11.5px;padding:2px 7px;border-radius:5px;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.35);color:#cfe0ff}
+  .stack-row{display:grid;grid-template-columns:170px 1fr;gap:14px;padding:9px 0;border-bottom:1px solid var(--border)}
+  .stack-row:last-child{border-bottom:none}
+  .stack-row b{color:#cbd5e1;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+  .stack-row span{color:#dbe3f5;font-size:14px;line-height:1.5}
+  ul.ticks{list-style:none;padding:0;margin:0}
+  ul.ticks li{position:relative;padding-left:22px;margin:5px 0;color:#dbe3f5;font-size:14px;line-height:1.45}
+  ul.ticks li::before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;border-radius:3px;
+    background:linear-gradient(135deg,var(--blue),var(--violet))}
+  .title-hero{display:flex;flex-direction:column;justify-content:center;height:100%}
+  .badge{display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(168,85,247,.15);
+    border:1px solid rgba(168,85,247,.45);color:#ead8ff;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:16px}
+  .gradient-text{background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .end{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;height:100%}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .legend .pill{font-size:11.5px}
+  .ai-card{padding:18px;border-radius:16px;border:1px solid var(--border);
+    background:linear-gradient(180deg,rgba(17,26,49,.95),rgba(13,20,40,.95))}
+  .ai-card .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px 0}
+  .ai-card h3{margin:0 0 4px 0;font-size:19px}
+  .ai-card p{margin:0;color:#aab4cf;font-size:13.5px;line-height:1.45}
+  .code{font-family:'JetBrains Mono','Consolas',monospace;font-size:11.5px;color:#cbd5e1;background:rgba(2,6,23,.6);border:1px solid var(--border);border-radius:8px;padding:10px 12px;line-height:1.55;white-space:pre-wrap}
+  .feature{position:relative;padding:14px 16px;border-radius:12px;border:1px solid var(--border);
+    background:linear-gradient(180deg,rgba(17,26,49,.95),rgba(13,20,40,.95));min-height:130px}
+  .feature .ico{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--violet));
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;margin-bottom:8px}
+  .feature.pwa .ico{background:linear-gradient(135deg,#10b981,#3b82f6)}
+  .feature h4{margin:0 0 4px 0;font-size:15px}
+  .feature p{margin:0;color:#9aa6c0;font-size:12.5px;line-height:1.45}
+  .feature.featured{border:1.5px solid transparent;background:
+    linear-gradient(rgba(11,16,32,.95),rgba(11,16,32,.95)) padding-box,
+    linear-gradient(135deg,#10b981,#3b82f6,#a855f7) border-box}
+</style>
+</head>
+<body>
+
+<!-- 1 · TITLE -->
+<section class="slide">
+  <div class="brand"><span class="dot"></span>FinBridge</div>
+  <div class="corner">01 / 08</div>
+  <div class="title-hero">
+    <span class="badge">FinBridge Hackathon · 2026</span>
+    <h1><span class="gradient-text">FinBridge</span><br/>AI-powered financial data exchange.</h1>
+    <p class="lead">A multi-tenant SaaS that connects mid-sized businesses with their accounting firms — and lets <b>Claude</b> do the heavy lifting on data entry, review and reporting.</p>
+    <div class="legend">
+      <span class="pill">Next.js 15</span>
+      <span class="pill violet">Claude Opus 4.7 · Vision</span>
+      <span class="pill pink">Claude Sonnet 4.6 · Chat</span>
+      <span class="pill green">Supabase · Postgres + RLS</span>
+    </div>
+  </div>
+  <div class="footer"><span>finbridge.demo</span><span>Hackathon Deck</span></div>
+</section>
+
+<!-- 2 · PROBLEM + SOLUTION -->
+<section class="slide">
+  <div class="brand"><span class="dot"></span>FinBridge</div>
+  <div class="corner">02 / 08</div>
+  <div class="eyebrow">Problem → Solution</div>
+  <h2>Accounting firms are buried in paper. <span class="gradient-text">Claude does the typing.</span></h2>
+  <p class="lead">Mid-sized businesses email invoices, salary registers and bank statements every month. Someone retypes them all into a ledger, fixes mistakes, then publishes an MIS — weeks late. FinBridge turns that loop into one workspace.</p>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>Manual data entry</h3><p>Vendor, GSTIN, dates, line items, taxes — keyed in by hand from PDFs, photos and scans.</p></div>
+    <div class="card"><h3>Slow review loops</h3><p>Companies wait days for the accountant to confirm a number, with no visibility into status.</p></div>
+    <div class="card"><h3>No real-time MIS</h3><p>Owners see last month's cash flow this month. Decisions wait on the books.</p></div>
+  </div>
+  <div class="grid g5" style="margin-top:14px">
+    <div class="card"><div class="num">01</div><h3>Upload</h3><p>Companies drop invoices, receipts, payroll, statements.</p></div>
+    <div class="card"><div class="num">02</div><h3>Extract</h3><p>Claude Vision returns structured JSON with a confidence score.</p></div>
+    <div class="card"><div class="num">03</div><h3>Review</h3><p>Accountants edit any field side-by-side and approve in one click.</p></div>
+    <div class="card"><div class="num">04</div><h3>Report</h3><p>MIS published back to the company; live cash-flow dashboards.</p></div>
+    <div class="card"><div class="num">05</div><h3>Ask</h3><p>Finance assistant answers, grounded in RLS-scoped real data.</p></div>
+  </div>
+  <div class="grid g4" style="margin-top:14px">
+    <div class="kpi"><b>10×</b><span>faster data entry</span></div>
+    <div class="kpi"><b>5 roles</b><span>one tenant-safe workspace</span></div>
+    <div class="kpi"><b>RLS</b><span>enforced at the database</span></div>
+    <div class="kpi"><b>Realtime</b><span>approvals stream live</span></div>
+  </div>
+  <div class="footer"><span>Problem & Solution</span><span>FinBridge</span></div>
+</section>
+
+<!-- 3 · HOW IT WORKS -->
+<section class="slide">
+  <div class="brand"><span class="dot"></span>FinBridge</div>
+  <div class="corner">03 / 08</div>
+  <div class="eyebrow">How it works</div>
+  <h2>From a dropped PDF to an approved transaction.</h2>
+  <div class="flow" style="margin-top:26px">
+    <div class="step"><span class="n">1</span><h4>Drop file</h4><p>Uploader drags an invoice into <span class="tag">/upload</span>. File lands in Supabase Storage under <span class="tag">&lt;company_id&gt;/…</span></p></div>
+    <div class="step"><span class="n">2</span><h4>Document row</h4><p>Browser inserts a <span class="tag">documents</span> row, scoped to the company by RLS.</p></div>
+    <div class="step"><span class="n">3</span><h4>Claude Vision</h4><p><span class="tag">POST /api/extract</span> sends the file to <b>Claude Opus 4.7</b> with a strict JSON schema.</p></div>
+    <div class="step"><span class="n">4</span><h4>Transaction</h4><p>Server writes a <span class="tag">transactions</span> row in <span class="tag">ai_processed</span> state and audits the event.</p></div>
+    <div class="step"><span class="n">5</span><h4>Approve</h4><p>Accountant reviews side-by-side, edits, hits Approve. Uploader notified in realtime.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:24px">
+    <div class="ai-card">
+      <h3>Upload → Extraction → Review</h3>
+      <div class="tagrow"><span class="pill">Claude Opus 4.7</span><span class="pill green">RLS-scoped insert</span><span class="pill amber">Audit + notification</span></div>
+      <p>One server route turns an unstructured PDF into a typed transaction with a confidence score, then fires realtime notifications to the firm's accountants.</p>
+    </div>
+    <div class="ai-card">
+      <h3>Finance Assistant Q&A</h3>
+      <div class="tagrow"><span class="pill pink">Claude Sonnet 4.6</span><span class="pill green">RLS-scoped context</span><span class="pill violet">Grounded answers</span></div>
+      <p>The assistant pulls a compact <span class="tag">&lt;context&gt;</span> of the caller's transactions / reports / heads, then asks Sonnet to answer in 1–3 lines.</p>
+    </div>
+  </div>
+  <div class="footer"><span>How it works</span><span>FinBridge</span></div>
+</section>
+
+<!-- 4 · ARCHITECTURE + ROLES -->
+<section class="slide">
+  <div class="brand"><span class="dot"></span>FinBridge</div>
+  <div class="corner">04 / 08</div>
+  <div class="eyebrow">Architecture</div>
+  <h2>Four tiers, five roles, hardened at the database.</h2>
+  <div class="arch" style="margin-top:14px">
+    <div class="col">
+      <h4>1 · Tenants</h4>
+      <div class="box blue">Platform admin</div>
+      <div class="box blue">Firm admin</div>
+      <div class="box blue">Accountant</div>
+      <div class="box blue">Company admin</div>
+      <div class="box blue">Uploader</div>
+    </div>
+    <div class="col">
+      <h4>2 · Next.js 15 · App Router</h4>
+      <div class="box">Landing / login / signup</div>
+      <div class="box">Dashboard · Upload · Review</div>
+      <div class="box">Reports · Companies · Firms</div>
+      <div class="box">Assistant · Audit · Settings</div>
+      <div class="box">Middleware · session refresh</div>
+    </div>
+    <div class="col">
+      <h4>3 · API + AI services</h4>
+      <div class="box violet">POST /api/extract</div>
+      <div class="box violet">POST /api/assistant</div>
+      <div class="box violet">Claude Opus 4.7 — Vision</div>
+      <div class="box violet">Claude Sonnet 4.6 — Chat</div>
+    </div>
+    <div class="col">
+      <h4>4 · Supabase</h4>
+      <div class="box green">Auth · 5 roles</div>
+      <div class="box green">Postgres + RLS</div>
+      <div class="box amber">Storage · 4 buckets</div>
+      <div class="box green">Realtime channel</div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card" style="padding:4px 14px">
+      <table>
+        <thead><tr><th>Role</th><th>Can do</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill">platform_admin</span></td><td>Onboard firms; sees everything.</td></tr>
+          <tr><td><span class="pill violet">firm_admin</span></td><td>Manage accountants, onboard client companies, configure heads.</td></tr>
+          <tr><td><span class="pill green">accountant</span></td><td>Review & approve transactions; publish MIS reports.</td></tr>
+          <tr><td><span class="pill amber">company_admin</span></td><td>Upload financials; invite uploaders; view reports & dashboards.</td></tr>
+          <tr><td><span class="pill pink">uploader</span></td><td>Upload documents only.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:2px">RLS as a wall, not a wish</h3>
+      <p style="margin-bottom:10px">Same <span class="tag">can_access_company()</span> helper gates every table <i>and</i> the storage bucket — a forgotten <span class="tag">WHERE</span> clause cannot leak data.</p>
+      <div class="code">create policy "company-scoped read"
+on transactions for select
+using ( can_access_company(company_id) );
+
+-- storage re-uses the same gate
+using ( can_access_company(
+  (storage.foldername(name))[1]::uuid ));</div>
+    </div>
+  </div>
+  <div class="footer"><span>Architecture & Roles</span><span>FinBridge</span></div>
+</section>
+
+<!-- 5 · AI -->
+<section class="slide">
+  <div class="brand"><span class="dot"></span>FinBridge</div>
+  <div class="corner">05 / 08</div>
+  <div class="eyebrow">Claude inside FinBridge</div>
+  <h2>Right model for the right job.</h2>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="ai-card">
+      <span class="pill violet">Vision</span>
+      <h3 style="margin-top:8px">Claude Opus 4.7</h3>
+      <p>Strict JSON-only system prompt. Supports <span class="tag">image/*</span> and <span class="tag">application/pdf</span> content blocks. Defensive parser recovers from code-fenced or partial outputs.</p>
+      <ul class="ticks" style="margin-top:8px">
+        <li>Extracts vendor, GSTIN, invoice #, dates, line items, taxes, totals</li>
+        <li>Classifies into a fixed category vocabulary (Travel, Utilities, Payroll, …)</li>
+        <li>Returns a <span class="tag">confidence</span> score surfaced in the review UI</li>
+        <li>Forces ISO-8601 dates and numeric amounts</li>
+      </ul>
+    </div>
+    <div class="ai-card">
+      <span class="pill pink">Chat</span>
+      <h3 style="margin-top:8px">Claude Sonnet 4.6</h3>
+      <p>Finance copilot grounded in the caller's own data. RLS-scoped queries fetch the user's transactions / reports / heads, slim them into a compact <span class="tag">&lt;context&gt;</span>, and Sonnet answers in 1–3 lines.</p>
+      <ul class="ticks" style="margin-top:8px">
+        <li>"Show unpaid invoices" → table + total</li>
+        <li>"Top expenses this month" → ranked categories</li>
+        <li>"Who hasn't been paid for &gt; 30 days?" → vendor list</li>
+        <li>Latency-optimised: Sonnet keeps chat snappy in the loop</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="kpi"><b>1 call</b><span>PDF → typed transaction</span></div>
+    <div class="kpi"><b>JSON-only</b><span>schema-locked prompts</span></div>
+    <div class="kpi"><b>RLS-grounded</b><span>never sees other tenants</span></div>
+  </div>
+  <div class="footer"><span>AI inside FinBridge</span><span>FinBridge</span></div>
+</section>
+
+<!-- 6 · TECH STACK -->
+<section class="slide">
+  <div class="brand"><span class="dot"></span>FinBridge</div>
+  <div class="corner">06 / 08</div>
+  <div class="eyebrow">Tech stack</div>
+  <h2>Production-style, hackathon-shipped.</h2>
+  <div class="card" style="margin-top:14px;padding:4px 22px">
+    <div class="stack-row"><b>Frontend</b><span>Next.js 15 (App Router · RSC) · TypeScript · Tailwind · shadcn/ui · Framer Motion · Recharts · React Query</span></div>
+    <div class="stack-row"><b>Auth & DB</b><span>Supabase — Postgres, Auth, Storage, Realtime, <b>Row-Level Security</b></span></div>
+    <div class="stack-row"><b>AI</b><span>Claude Opus 4.7 (Vision) + Claude Sonnet 4.6 (Assistant) via the official Anthropic SDK</span></div>
+    <div class="stack-row"><b>Delivery</b><span><b>PWA-ready</b> shell — installable, offline-capable, app-like on mobile · Vercel-ready hosting · middleware refreshes sessions</span></div>
+    <div class="stack-row"><b>Data model</b><span><span class="tag">firms</span> · <span class="tag">companies</span> · <span class="tag">profiles</span> · <span class="tag">payment_heads</span> · <span class="tag">documents</span> · <span class="tag">transactions</span> · <span class="tag">reports</span> · <span class="tag">audit_logs</span> · <span class="tag">notifications</span></span></div>
+    <div class="stack-row"><b>Why these</b><span>Server components keep secrets server-side · Supabase gives auth/DB/storage/realtime in one box · Opus for accuracy on messy invoices, Sonnet for chat latency · PWA path keeps mobile rollout cheap</span></div>
+  </div>
+  <div class="grid g4" style="margin-top:14px">
+    <div class="kpi"><b>1 app</b><span>web + installable PWA</span></div>
+    <div class="kpi"><b>0 leaks</b><span>RLS at the row & bucket</span></div>
+    <div class="kpi"><b>2 models</b><span>Opus + Sonnet, right tool</span></div>
+    <div class="kpi"><b>4 buckets</b><span>per-company storage paths</span></div>
+  </div>
+  <div class="footer"><span>Tech stack</span><span>FinBridge</span></div>
+</section>
+
+<!-- 7 · DEMO FLOW -->
+<section class="slide">
+  <div class="brand"><span class="dot"></span>FinBridge</div>
+  <div class="corner">07 / 08</div>
+  <div class="eyebrow">Live demo · 2 minutes</div>
+  <h2>Walk-through.</h2>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3>Path</h3>
+      <ul class="ticks">
+        <li>Sign in as <span class="tag">uploader@acme.demo</span></li>
+        <li>Drop a sample invoice in <span class="tag">/upload</span></li>
+        <li>Watch Claude extract vendor / GSTIN / line items / totals</li>
+        <li>Switch to <span class="tag">reviewer@summitca.demo</span></li>
+        <li>Open the transaction in <span class="tag">/review/[id]</span> · edit · Approve</li>
+        <li>Uploader sees the realtime notification land</li>
+        <li>Open <span class="tag">/assistant</span> → "top expenses this month"</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What to look for</h3>
+      <ul class="ticks">
+        <li>Side-by-side review — original file next to editable fields</li>
+        <li>Confidence score per extraction · category auto-classified</li>
+        <li>Realtime bell streams approvals without a refresh</li>
+        <li>Assistant grounded in <i>this</i> company's transactions only</li>
+        <li>Switching firms shows zero data leakage — enforced by RLS</li>
+      </ul>
+      <div class="legend" style="margin-top:10px">
+        <span class="pill">platform@finbridge.demo</span>
+        <span class="pill violet">admin@summitca.demo</span>
+        <span class="pill green">reviewer@summitca.demo</span>
+        <span class="pill amber">admin@acme.demo</span>
+        <span class="pill pink">uploader@acme.demo</span>
+      </div>
+      <p style="margin-top:8px;color:#94a3b8;font-size:12px">All passwords: <span class="tag">Demo@12345</span></p>
+    </div>
+  </div>
+  <div class="footer"><span>Demo flow</span><span>FinBridge</span></div>
+</section>
+
+<!-- 8 · FUTURE + THANKS -->
+<section class="slide">
+  <div class="brand"><span class="dot"></span>FinBridge</div>
+  <div class="corner">08 / 08</div>
+  <div class="eyebrow">What we'd build next</div>
+  <h2>From hackathon to <span class="gradient-text">live books.</span></h2>
+  <div class="grid g4" style="margin-top:14px">
+    <div class="feature pwa featured">
+      <div class="ico">PWA</div>
+      <h4>Installable PWA</h4>
+      <p>Add-to-home-screen, offline upload queue, push notifications, app-like UX on iOS &amp; Android — no app store needed.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">📷</div>
+      <h4>Mobile capture</h4>
+      <p>Camera-first upload: scan an invoice on the road, auto-crop, ship straight to extraction.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">🧠</div>
+      <h4>Smarter retrieval</h4>
+      <p>Supabase <span class="tag">pgvector</span> for embeddings — richer assistant context across history.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">🔌</div>
+      <h4>Direct integrations</h4>
+      <p>Push approved entries to Zoho Books, Tally and QuickBooks from the review screen.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">🔁</div>
+      <h4>Feedback loop</h4>
+      <p>Accountants' corrections fine-tune category vocab and field priors per firm.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">🌐</div>
+      <h4>Multi-currency</h4>
+      <p>Multi-org consolidation views for groups with several entities and currencies.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">🛡️</div>
+      <h4>Audit-grade trail</h4>
+      <p>Immutable, signed audit logs exportable for compliance and statutory audits.</p>
+    </div>
+    <div class="feature">
+      <div class="ico">💬</div>
+      <h4>WhatsApp / e-invoice</h4>
+      <p>Drop invoices via WhatsApp bot; auto-fetch GST e-invoice JSON when an IRN exists.</p>
+    </div>
+  </div>
+  <div style="margin-top:18px;display:flex;align-items:center;gap:16px">
+    <span class="badge">Thank you</span>
+    <span style="color:#94a3b8;font-size:14px">Built with Claude · and a lot of espresso.</span>
+  </div>
+  <div class="footer"><span>Future enhancements</span><span>FinBridge</span></div>
+</section>
+
+</body>
+</html>

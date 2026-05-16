@@ -34,18 +34,10 @@ export default async function TransactionsPage() {
   }));
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          All financial records across this workspace.
-        </p>
-      </header>
-      <TransactionList
-        initial={rows}
-        currentUserId={ctx.profile.id}
-        currentUserRole={ctx.profile.role}
-      />
-    </div>
+    <TransactionList
+      initial={rows}
+      currentUserId={ctx.profile.id}
+      currentUserRole={ctx.profile.role}
+    />
   );
 }
